@@ -14,7 +14,9 @@ CHECKS.md, TECHNICAL.md)
 
 เครื่องมืออยู่ที่ `D:\PMtools` ขึ้น GitHub แล้วที่
 [tongkhemmathat-dot/gispmtools](https://github.com/tongkhemmathat-dot/gispmtools) (private)
-**push ครบทุก commit แล้ว ไม่มีอะไรค้างใน working tree — รุ่นล่าสุดที่ออกคือ v1.7.13**
+**push ครบทุก commit แล้ว ไม่มีอะไรค้างใน working tree — รุ่นล่าสุดที่ออก GitHub Release แล้วคือ v1.7.13**
+([release](https://github.com/tongkhemmathat-dot/gispmtools/releases/tag/v1.7.13), แนบ
+`PMtools-1.7.13.cmd`/`.zip`)
 
 มี **24 หัวข้อตรวจ** โดย 15 หัวข้อรันเป็นค่าเริ่มต้น ใช้เวลาราว 7-8 วินาที
 อีก 9 หัวข้อปิดไว้ (`WU`, `CONN`, `SMBCONN`, `AGS`, `AGSSVC`, `AGSUSAGE`, `AGSDATA`, `AGSLOG`, `AGSWORKSPACE`)
@@ -980,6 +982,11 @@ SMBCONN -OpenReport` เหมือนเดิม ผลไปอยู่ใ�
 
 **ยังไม่ได้ทดสอบกับไซต์จริงที่เจออาการนี้** (ไซต์ที่ยืนยัน ArcGIS ไปแล้วก่อนหน้าไม่ได้ติด WAF แบบนี้) ต้องรอ
 ผู้ใช้ลองกับไซต์ที่รายงานปัญหามาก่อนถึงจะรู้ว่าแก้ตรงจุดจริงหรือไม่
+
+**ออก GitHub Release แล้ว (24 ส.ค. 2569)** - tag `v1.7.13`, แนบ `PMtools-1.7.13.cmd` และ
+`PMtools-1.7.13.zip` ([release](https://github.com/tongkhemmathat-dot/gispmtools/releases/tag/v1.7.13))
+ตัวไฟล์ build แล้วทดสอบเบื้องต้นผ่าน (`-ExtractConfig` unpack ได้ปกติ) แต่การแก้ User-Agent
+เองยังไม่ได้ทดสอบกับไซต์จริงตามที่บันทึกไว้ด้านบน
 
 ### ยังไม่ได้ยืนยัน
 
