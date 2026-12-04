@@ -47,7 +47,8 @@ namespace PMtools
             { "statsHint", new[] { "ปล่อยว่างไว้ โปรแกรมจะหาโฟลเดอร์ให้เอง", "Leave blank and the tool will find it for you" } },
             { "sample", new[] { "เฝ้าดู CPU/หน่วยความจำก่อนตรวจ (นาที, 0 = ข้าม):", "Monitor CPU/memory first (minutes, 0 = skip):" } },
             { "browse",       new[] { "เลือก...", "Browse..." } },
-            { "connection", new[] { "ArcGIS Server:", "ArcGIS Server:" } },
+            { "connection", new[] { "ArcGIS Server ที่ใช้ตรวจ", "ArcGIS Server in use" } },
+            { "connUser", new[] { "·  ผู้ใช้: ", "·  user: " } },
             { "connNone", new[] { "✖ ยังไม่ได้ตั้งค่าการเชื่อมต่อ", "✖ Not connected yet" } },
             { "connSet", new[] { "ตั้งค่าการเชื่อมต่อ ArcGIS Server...", "Connect to ArcGIS Server..." } },
             { "run", new[] { "▶ เริ่มตรวจ", "▶ Start check" } },
@@ -493,6 +494,8 @@ namespace PMtools
 
         ComboBox cbLang;
         Label lPresetDesc, lAdmin;
+        Panel pBanner;
+        const int BannerOff = 80;
         Label lTitle, lLang, lWhat, lChecks, lOut, lStats, lStatsHint, lSample, lConn, lConnVal, lLog, lState;
         RadioButton rbServer, rbArcgis, rbData, rbReq, rbCustom;
         CheckedListBox clb;
@@ -519,7 +522,7 @@ namespace PMtools
             if (prefs.TryGetValue("lang", out lang) && lang == "en") Tx.Lang = 1; else Tx.Lang = 0;
 
             Font = new Font("Segoe UI", 9f);
-            Width = 980; Height = 760; MinimumSize = new Size(900, 700);
+            Width = 980; Height = 840; MinimumSize = new Size(900, 780);
             StartPosition = FormStartPosition.CenterScreen;
             BuildUi();
             ApplyText();
@@ -564,12 +567,18 @@ namespace PMtools
             lSample = new Label(); lSample.Left = 16; lSample.Top = 360; lSample.Width = 420; lSample.Height = 22; lSample.TextAlign = ContentAlignment.MiddleLeft;
             nudSample = new NumericUpDown(); nudSample.Left = 440; nudSample.Top = 358; nudSample.Width = 70; nudSample.Minimum = 0; nudSample.Maximum = 1440;
 
-            lConn = new Label(); lConn.Left = 16; lConn.Top = 392; lConn.Width = 220; lConn.Height = 22; lConn.TextAlign = ContentAlignment.MiddleLeft;
-            lConnVal = new Label(); lConnVal.Left = 240; lConnVal.Top = 392; lConnVal.Width = 480; lConnVal.Height = 22; lConnVal.TextAlign = ContentAlignment.MiddleLeft; lConnVal.ForeColor = Color.DimGray;
-            bConn = new Button(); bConn.Left = 726; bConn.Top = 390; bConn.Width = 220; bConn.Height = 28; bConn.FlatStyle = FlatStyle.Flat; bConn.FlatAppearance.BorderColor = Color.Gray;
+            pBanner = new Panel(); pBanner.Left = 16; pBanner.Top = 46; pBanner.Width = 930; pBanner.Height = 70; pBanner.BorderStyle = BorderStyle.FixedSingle;
+            lConn = new Label(); lConn.Left = 12; lConn.Top = 6; lConn.Width = 690; lConn.Height = 20; lConn.TextAlign = ContentAlignment.MiddleLeft;
+            lConn.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold); lConn.ForeColor = Color.DimGray;
+            lConnVal = new Label(); lConnVal.Left = 12; lConnVal.Top = 28; lConnVal.Width = 690; lConnVal.Height = 34; lConnVal.TextAlign = ContentAlignment.MiddleLeft;
+            lConnVal.Font = new Font("Segoe UI", 15f, FontStyle.Bold);
+            bConn = new Button(); bConn.Left = 712; bConn.Top = 15; bConn.Width = 206; bConn.Height = 40; bConn.FlatStyle = FlatStyle.Flat; bConn.FlatAppearance.BorderColor = Color.Gray;
+            bConn.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+            pBanner.Controls.AddRange(new Control[] { lConn, lConnVal, bConn });
+            pBanner.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             bConn.Click += delegate { OpenConnection(); };
 
-            Controls.AddRange(new Control[] { lOut, tbOut, bOutBrowse, lStats, lStatsHint, tbStats, bStatsBrowse, lSample, nudSample, lConn, lConnVal, bConn });
+            Controls.AddRange(new Control[] { lOut, tbOut, bOutBrowse, lStats, lStatsHint, tbStats, bStatsBrowse, lSample, nudSample, pBanner });
 
             bRun = new Button(); bRun.Left = 16; bRun.Top = 428; bRun.Width = 120; bRun.Height = 32;
             bRun.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
@@ -605,12 +614,14 @@ namespace PMtools
             bRun.BackColor = Color.SeaGreen; bRun.ForeColor = Color.White;
             bRun.FlatStyle = FlatStyle.Flat; bRun.FlatAppearance.BorderSize = 0;
             lState.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
+            foreach (Control c in Controls)
+                if (c != lTitle && c != lLang && c != cbLang && c != pBanner) c.Top += BannerOff;
             Relayout();
 
             // keep right-hand controls attached to the right edge when resized
             foreach (Control c in new Control[] { clb, tbOut, tbStats, progress, lState })
                 c.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            foreach (Control c in new Control[] { lLang, cbLang, bOutBrowse, bStatsBrowse, bConn, bConfig })
+            foreach (Control c in new Control[] { lLang, cbLang, bOutBrowse, bStatsBrowse, bConfig })
                 c.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         }
 
@@ -630,7 +641,7 @@ namespace PMtools
             rbReq.Text = Tx.T("preset.requests"); rbCustom.Text = Tx.T("preset.custom");
             lChecks.Text = Tx.T("checks");
             lOut.Text = Tx.T("outFolder"); lStats.Text = Tx.T("statsFolder"); lStatsHint.Text = Tx.T("statsHint");
-            lSample.Text = Tx.T("sample"); lConn.Text = Tx.T("connection");
+            lSample.Text = Tx.T("sample");
             bOutBrowse.Text = Tx.T("browse"); bStatsBrowse.Text = Tx.T("browse"); RefreshConnLabel();
             bRun.Text = Tx.T("run"); bCancel.Text = Tx.T("cancel"); bReport.Text = Tx.T("openReport");
             bFolder.Text = Tx.T("openFolder"); bCsv.Text = Tx.T("openCsv"); bConfig.Text = Tx.T("openConfig");
@@ -657,7 +668,7 @@ namespace PMtools
             bool req = ids.Contains("AGSREQ"), trend = ids.Contains("TREND"), conn = false;
             foreach (string id in ids) if (id.StartsWith("AGS") && id != "AGSREQ") conn = true;
 
-            int y = 252;
+            int y = 252 + BannerOff;
             lAdmin.Visible = !isAdmin && checks.Count > 0;
             if (lAdmin.Visible) { lAdmin.Top = y; y += lAdmin.Height + 4; }
 
@@ -669,8 +680,6 @@ namespace PMtools
             lSample.Visible = nudSample.Visible = trend;
             if (trend) { lSample.Top = y; nudSample.Top = y - 1; y += 32; }
 
-            lConn.Visible = lConnVal.Visible = bConn.Visible = conn;
-            if (conn) { lConn.Top = y; lConnVal.Top = y; bConn.Top = y - 3; y += 34; }
 
             y += 6;
             bRun.SetBounds(16, y, 150, 40);
@@ -896,7 +905,9 @@ namespace PMtools
         {
             if (connection == null)
             {
+                lConn.Text = Tx.T("connection");
                 lConnVal.Text = Tx.T("connNone"); lConnVal.ForeColor = Color.Firebrick;
+                pBanner.BackColor = Color.FromArgb(255, 238, 215);
                 bConn.Text = Tx.T("connSet");
                 bConn.BackColor = Color.DarkOrange; bConn.ForeColor = Color.White;
                 return;
@@ -904,8 +915,10 @@ namespace PMtools
             object u, n;
             connection.TryGetValue("Url", out u);
             connection.TryGetValue("Username", out n);
-            lConnVal.Text = Tx.T("connOk") + (u == null ? "" : u.ToString()) + "  (" + (n == null ? "" : n.ToString()) + ")";
-            lConnVal.ForeColor = Color.SeaGreen;
+            lConn.Text = Tx.T("connection") + "   " + Tx.T("connUser") + (n == null ? "" : n.ToString());
+            lConnVal.Text = "✔ " + (u == null ? "" : u.ToString());
+            lConnVal.ForeColor = Color.DarkGreen;
+            pBanner.BackColor = Color.FromArgb(225, 242, 229);
             bConn.Text = Tx.T("connEdit");
             bConn.BackColor = SystemColors.Control; bConn.ForeColor = SystemColors.ControlText;
         }
