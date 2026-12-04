@@ -1,6 +1,6 @@
 ﻿# บันทึกส่งงาน PMtools — ทำต่อหลังวันที่ 19 สิงหาคม 2569
 
-สรุป ณ วันที่ 19 สิงหาคม 2569 (อัปเดตหลังออก v1.7.13) สำหรับใช้ทำงานต่อ
+สรุป ณ วันที่ 19 สิงหาคม 2569 (อัปเดตหลังเพิ่ม v1.7.14 - ยังไม่ commit/release) สำหรับใช้ทำงานต่อ
 
 ไฟล์นี้เก็บ **สถานะงานและสิ่งที่ค้าง** ส่วนวิธีใช้งานอยู่ใน [README.md](../README.md)
 และเอกสารที่ README.md ชี้ไปต่อ (ทั้งหมดอยู่ในโฟลเดอร์นี้ `docs/`: USAGE.md, DISTRIBUTION.md,
@@ -18,8 +18,10 @@ CHECKS.md, TECHNICAL.md)
 ([release](https://github.com/tongkhemmathat-dot/gispmtools/releases/tag/v1.7.13), แนบ
 `PMtools-1.7.13.cmd`/`.zip`)
 
-มี **24 หัวข้อตรวจ** โดย 15 หัวข้อรันเป็นค่าเริ่มต้น ใช้เวลาราว 7-8 วินาที
-อีก 9 หัวข้อปิดไว้ (`WU`, `CONN`, `SMBCONN`, `AGS`, `AGSSVC`, `AGSUSAGE`, `AGSDATA`, `AGSLOG`, `AGSWORKSPACE`)
+มี **25 หัวข้อตรวจ** โดย 15 หัวข้อรันเป็นค่าเริ่มต้น ใช้เวลาราว 7-8 วินาที
+อีก 10 หัวข้อปิดไว้ (`WU`, `CONN`, `SMBCONN`, `AGS`, `AGSSVC`, `AGSUSAGE`, `AGSDATA`, `AGSLOG`, `AGSWORKSPACE`, `AGSREQ`)
+
+**v1.7.14 เพิ่ม `AGSREQ`** (`Checks\A6-ArcGISRequestStats.ps1`) - ดูหัวข้อ `v1.7.14` ด้านล่าง ยังไม่ได้ commit หรือออก release
 
 เพิ่ม `AGSWORKSPACE` (เวอร์ชันอัตโนมัติของหน้า **Service Workspaces** ใน ArcGIS Server Manager -
 จัดทุกบริการเข้าสามหมวด Referenced/Replaced/Copied ตามศัพท์ Esri เอง) เข้าไปแทนที่ในเมนู `[3]`
@@ -966,6 +968,35 @@ SMBCONN -OpenReport` เหมือนเดิม ผลไปอยู่ใ�
 ทางอ้อมแทนว่า `New-SmbMapping -Credential` กับรหัสผ่านผิดโยน exception ที่ catch ได้จริงและไม่ทิ้ง mapping ค้าง
 (ทดสอบตรง ๆ นอกเมนู) - path การพิมพ์ "Authentication FAILED" ในเมนูเองยังไม่เคยเห็นรันจริงเพราะเทสต์อัตโนมัติ
 ไปไม่ถึง ต้องลองที่ console จริงเพื่อยืนยันรอบแรกที่ใช้งาน
+
+### `v1.7.14` — เพิ่ม AGSREQ (คำขอรายบริการรายเดือนจากไฟล์สถิติ)
+
+พอร์ตจากสคริปต์ Python `requestlogreader\Total_Request_from_Stat_V5.py` (ยังเก็บไว้ใน repo เป็นต้นฉบับอ้างอิง
+พร้อมไฟล์ตัวอย่าง `requestlogreader\example\statistics` 53 MB - **ไม่ควร commit โฟลเดอร์ example**)
+เป็นหัวข้อ PowerShell อ่านไฟล์ `*.dat-u` รวมยอดต่อบริการต่อเดือน ผลคือตาราง Top N, กราฟรายเดือน และ CSV เต็ม
+ที่ `Output\AGSREQ-<เครื่อง>_<เวลา>.csv`
+
+**ข้อตัดสินใจเรื่องการรัน (ผู้ใช้กำหนด)**: หัวข้อนี้อ่านดิสก์ของเครื่อง ArcGIS Server ไม่ใช่ HTTPS จึง
+(1) อยู่ใน `Checks.Disabled`, (2) `Start-PMCheck.ps1` ตัดออกจาก `-Group ArcGIS` ที่ไม่มี `-Only` (ต้องสั่ง
+`-Only AGSREQ`), (3) เมนูมีข้อ [5] แยกต่างหาก **ไม่ตรวจว่าเครื่องนี้เป็น ArcGIS Server หรือไม่** (เดิมเคยปฏิเสธ แต่ผู้ใช้ต้องการพิมพ์ path เองได้)
+ถ้าหาโฟลเดอร์ไม่พบจะถามให้พิมพ์ path ส่วนกรณีไม่มี console จะคืน WARN/INFO ไม่ใช่ error
+
+**path**: `ArcGIS.StatisticsPath` (ถ้าตั้ง) มาก่อน ไม่งั้นอ่าน `arcgissystem` จาก Admin API `/system/directories`
+แล้วต่อ `\statistics` (ตัวอย่างจริง `D:\arcgisserver\directories\arcgissystem\statistics`)
+
+**ไม่พบ path**: ถ้าหาโฟลเดอร์ไม่เจอและ stdin เป็น console จริง หัวข้อจะถามให้พิมพ์ path เอง (ใช้เฉพาะรอบนั้น ไม่เขียน
+`settings.json`) เว้นว่างเพื่อยกเลิก ถ้า stdin ถูก redirect จะข้ามการถามและคืน WARN/INFO เหมือนเดิม ส่วนการถามนี้
+**ยังไม่ได้ทดสอบบน console จริง** (ทดสอบได้เฉพาะกรณี non-interactive)
+
+**ข้อควรระวังที่เจอจากข้อมูลจริง**: ชื่อบริการมีทั้ง `Forest_Report` และ `Forest_report` (ArcGIS ไม่แยกตัวพิมพ์
+ต้องรวมกัน - สคริปต์ Python เดิมแยกเป็นสองแถว), บริการระดับ root ไม่มีโฟลเดอร์ (ขึ้น Root), ไฟล์ `.dat-uu`
+มีรูปแบบต่างออกไป (มีคอลัมน์ผู้ใช้) ต้องข้าม, ไม่ใช่ทุกวันที่มีไฟล์ `.dat-u` (เขียนเฉพาะวันที่มีคำขอ)
+ใน PowerShell `@{}` ไม่สนตัวพิมพ์ จึงใช้ `Hashtable(StringComparer.Ordinal)` ตอนนับตัวสะกดเพื่อเลือกชื่อแสดงผล
+
+**ทดสอบแล้ว**: ชี้ `ArcGIS.StatisticsPath` ที่ตัวอย่าง ยอดรวม 125,478 ตรงกับ awk, 50 บริการ 14 เดือน 252 ไฟล์
+**ยังไม่ได้ทดสอบ**: (1) `/system/directories` กับ ArcGIS Server จริง - รูปแบบคำตอบเขียนตามที่เข้าใจ ถ้าไม่ตรงให้ดูผลดิบ
+แล้วแก้ `Get-PMArcGISStatisticsPath` (2) การกดเมนูข้อ [5] จริง (3) ความหมายคอลัมน์ 4/5/7/8 (errors/timeouts/max/total
+response, หน่วยวินาที) อิงจากคู่มือและข้อมูลตัวอย่าง ไม่ใช่เอกสาร Esri (4) cluster หลายเครื่อง (ตัวอย่างมี node เดียว)
 
 ### `v1.7.13` — ปลอม User-Agent ให้ทุกคำขอ ArcGIS เป็นเบราว์เซอร์ธรรมดา
 

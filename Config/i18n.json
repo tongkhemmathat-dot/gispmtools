@@ -406,5 +406,27 @@
   "agsworkspace.state.unknown": { "th": "อ่าน manifest ไม่ได้", "en": "Manifest unreadable" },
   "agsworkspace.finding.storesError": { "th": "อ่านรายการ data store ที่ลงทะเบียนไว้ไม่ได้ ({0}) คอลัมน์ \"Data Store ที่ลงทะเบียนตรงกัน\" จึงยังเทียบไม่ได้กับรายการใดเลย", "en": "Could not read the list of registered data stores ({0}). The \"Matching Registered Data Store\" column could not be compared against anything as a result." },
   "agsworkspace.finding.folderError": { "th": "อ่านรายการบริการในโฟลเดอร์ \"{0}\" ไม่ได้ ({1}) บริการในโฟลเดอร์นี้จึงไม่ถูกนับรวม", "en": "Could not read the service list in folder \"{0}\" ({1}). Services in this folder are not included." },
-  "agsworkspace.finding.unknown": { "th": "อ่าน manifest ของบริการ \"{0}\" ไม่ได้ ({1}) จึงยังบอกไม่ได้ว่าบริการนี้ใช้ workspace ไหน", "en": "Could not read the manifest for service \"{0}\" ({1}). Which workspace it uses is undetermined." }
+  "agsworkspace.finding.unknown": { "th": "อ่าน manifest ของบริการ \"{0}\" ไม่ได้ ({1}) จึงยังบอกไม่ได้ว่าบริการนี้ใช้ workspace ไหน", "en": "Could not read the manifest for service \"{0}\" ({1}). Which workspace it uses is undetermined." },
+
+  "agsreq.title":              { "th": "จำนวนคำขอรายบริการรายเดือน (จากไฟล์สถิติ)", "en": "Monthly Requests per Service (from statistics files)" },
+  "agsreq.summary.ok":         { "th": "รวม {0} คำขอ จาก {1} บริการ ใน {2} เดือน ({3} ถึง {4})", "en": "{0} request(s) across {1} service(s) over {2} month(s) ({3} to {4})." },
+  "agsreq.summary.nopath":     { "th": "หาที่เก็บไฟล์สถิติไม่ได้ ({0})", "en": "Could not locate the statistics folder ({0})." },
+  "agsreq.summary.notlocal":   { "th": "ไม่พบโฟลเดอร์สถิติ \"{0}\" บนเครื่องนี้ หัวข้อนี้ต้องรันบนเครื่อง ArcGIS Server เอง", "en": "Statistics folder \"{0}\" was not found on this machine. This check must run on the ArcGIS Server machine itself." },
+  "agsreq.summary.nodata":     { "th": "ไม่พบไฟล์ .dat-u ที่มีข้อมูลใน \"{0}\"", "en": "No .dat-u file with data was found in \"{0}\"." },
+  "agsreq.finding.nopath":     { "th": "หาโฟลเดอร์สถิติจากการตั้งค่า ArcGIS Server ไม่ได้ ({0}) ตั้งค่าการเชื่อมต่อ ArcGIS Server ให้เรียบร้อย หรือระบุ ArcGIS.StatisticsPath ใน Config\\settings.json", "en": "Could not work out the statistics folder from the ArcGIS Server configuration ({0}). Set up the ArcGIS Server connection, or set ArcGIS.StatisticsPath in Config\\settings.json." },
+  "agsreq.finding.notlocal":   { "th": "ไม่พบโฟลเดอร์ \"{0}\" บนเครื่อง {1} จึงไม่ได้อ่านข้อมูล ไม่ได้แปลว่าไซต์มีปัญหา หากต้องการวิเคราะห์ไฟล์ที่คัดลอกมาจากเครื่องอื่น ให้ตั้ง ArcGIS.StatisticsPath ชี้ไปที่โฟลเดอร์นั้น", "en": "Folder \"{0}\" does not exist on {1}, so nothing was read. This does not mean the site has a problem. To analyse files copied from another machine, point ArcGIS.StatisticsPath at that folder." },
+  "agsreq.finding.nodes":      { "th": "อ่านไฟล์ .dat-u สำเร็จ {0} ไฟล์ แยกตามเครื่อง: {1} ตรวจว่าครบทุกเครื่องใน cluster", "en": "Read {0} .dat-u file(s). Per machine: {1}. Check that every cluster machine is present." },
+  "agsreq.finding.dups":       { "th": "พบชื่อไฟล์ซ้ำ {0} ไฟล์ (เช่น {1}) อาจมีโฟลเดอร์สำรองซ้อนอยู่ ระบบอ่านเฉพาะไฟล์แรกที่พบเพื่อไม่ให้ยอดซ้ำ ควรตรวจว่ายอดถูกต้อง", "en": "{0} file(s) share a name with one already read (for example {1}), possibly a backup folder inside the statistics folder. Only the first copy was counted so totals are not doubled; verify the figures." },
+  "agsreq.finding.bad":        { "th": "อ่านไฟล์ไม่ได้ {0} ไฟล์ (เช่น {1})", "en": "{0} file(s) could not be read (for example {1})." },
+  "agsreq.finding.partial":    { "th": "เดือน {0} ยังไม่ครบเดือน ยอดของเดือนนี้จึงต่ำกว่าความเป็นจริงเมื่อเทียบกับเดือนอื่น", "en": "Month {0} is still in progress, so its total is lower than a full month and not comparable with the others." },
+  "agsreq.finding.timeouts":   { "th": "ตลอดช่วงที่อ่านมีคำขอที่หมดเวลารวม {0} รายการ (ดูรายละเอียดรายบริการในไฟล์ CSV)", "en": "{0} request(s) timed out across the whole period read (per-service figures are in the CSV)." },
+  "agsreq.finding.csv":        { "th": "บันทึกตารางเต็มทุกบริการรายเดือน (รูปแบบเดียวกับเครื่องมือ Total_Request_from_Stat เดิม) ไว้ที่ {0}", "en": "Full per-service monthly table (same layout as the original Total_Request_from_Stat tool) saved to {0}" },
+  "agsreq.col.service":        { "th": "บริการ", "en": "Service" },
+  "agsreq.col.requests":       { "th": "คำขอรวม", "en": "Requests" },
+  "agsreq.col.share":          { "th": "สัดส่วน", "en": "Share" },
+  "agsreq.col.avg":            { "th": "เวลาตอบเฉลี่ย (วินาที)", "en": "Avg Response (s)" },
+  "agsreq.col.max":            { "th": "เวลาตอบสูงสุด (วินาที)", "en": "Max Response (s)" },
+  "agsreq.col.issues":         { "th": "ผิดพลาด/หมดเวลา", "en": "Errors / Timeouts" },
+  "agsreq.chart.series":       { "th": "จำนวนคำขอรวมทุกบริการ", "en": "Total Requests, All Services" },
+  "agsreq.chart.caption":      { "th": "จำนวนคำขอรวมทุกบริการรายวัน {0} วัน ({1} ถึง {2}) วันที่ไม่มีไฟล์แสดงเป็น 0 จากไฟล์สถิติ .dat-u", "en": "Total requests per day, all services, {0} day(s) ({1} to {2}); days with no file are shown as 0. From the .dat-u statistics files." }
 }

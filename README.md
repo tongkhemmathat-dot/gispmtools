@@ -31,10 +31,11 @@
 ไม่ตั้งค่า ไม่แก้ registry ไม่เริ่ม/หยุดบริการ ไม่ติดตั้งอะไร และ**ไม่รีสตาร์ทเครื่อง**
 สิ่งเดียวที่เขียนลงดิสก์คือโฟลเดอร์รายงานใน `Output\`
 
-มีเก้าหัวข้อที่ติดต่อออกนอกเครื่อง (`WU` ถาม WSUS/Microsoft Update, `CONN` ส่ง ping,
+มีสิบหัวข้อที่ปิดไว้และต้องเรียกใช้เอง (`WU` ถาม WSUS/Microsoft Update, `CONN` ส่ง ping,
 `SMBCONN` เชื่อมต่อพอร์ต 445 และเปิดอ่าน share ของ NAS ที่ตั้งค่าไว้,
-`AGS`/`AGSSVC`/`AGSUSAGE`/`AGSDATA`/`AGSLOG`/`AGSWORKSPACE` ตรวจ **ArcGIS Server** ผ่าน Administrator API แบบอ่านอย่างเดียว)
-ทั้งเก้า**ปิดไว้เป็นค่าเริ่มต้น** เปิดใช้เฉพาะครั้งได้ด้วย `-Only WU` หรือ `-Group ArcGIS`
+`AGS`/`AGSSVC`/`AGSUSAGE`/`AGSDATA`/`AGSLOG`/`AGSWORKSPACE` ตรวจ **ArcGIS Server** ผ่าน Administrator API แบบอ่านอย่างเดียว,
+`AGSREQ` อ่านไฟล์สถิติ `.dat-u` จากดิสก์ของเครื่อง ArcGIS Server เอง ใช้ได้เฉพาะเมื่อวาง `.cmd` บนเครื่องนั้น และสั่งด้วย `-Only AGSREQ` หรือเมนูข้อ [5] เท่านั้น ไม่รวมใน `-Group ArcGIS`)
+ทั้งสิบ**ปิดไว้เป็นค่าเริ่มต้น** เปิดใช้เฉพาะครั้งได้ด้วย `-Only WU` หรือ `-Group ArcGIS`
 เป็นต้น หัวข้อ ArcGIS ต้องตั้งค่าการเชื่อมต่อก่อนใช้งานครั้งแรกด้วย (เมนูหลัก ->
 `ArcGIS Server connection...`) และไม่รันรวมกับหัวข้อ Server ในรอบเดียวกัน
 รายละเอียดครบอยู่ใน [docs/CHECKS.md](docs/CHECKS.md#arcgis-server)
@@ -51,7 +52,7 @@
 หรือสั่งจาก command line รอบเดียวจบ ไม่ผ่านเมนู (เหมาะกับ Scheduled Task หรือรันจากระยะไกล):
 
 ```cmd
-PMtools-1.7.13.cmd -Only DISK,CERT -OpenReport
+PMtools-1.7.14.cmd -Only DISK,CERT -OpenReport
 ```
 
 ผลลัพธ์ (`<ชื่อเครื่อง>_<วันเวลา>\PM-Report-<ชื่อเครื่อง>_<วันเวลา>.html`) จะออกมาข้างไฟล์ `.cmd` นั้นโดยตรง

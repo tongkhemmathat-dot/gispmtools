@@ -1,4 +1,4 @@
-<#
+﻿<#
     PMtools - interactive launcher.
 
     Shown when Run-PM.cmd is double-clicked. Lets the operator choose how long
@@ -41,7 +41,7 @@ Initialize-PMCore -ConfigDir $ConfigDir
 $defaultMinutes = [int](Get-PMSetting -Path 'Monitor.DefaultMinutes'  -Default 30)
 $interval       = [int](Get-PMSetting -Path 'Monitor.IntervalSeconds' -Default 10)
 $maxAgeHours    = [double](Get-PMSetting -Path 'Monitor.MaxDataAgeHours' -Default 24)
-$toolVersion    = [string](Get-PMSetting -Path 'Report.ToolVersion' -Default '1.7.13')
+$toolVersion    = [string](Get-PMSetting -Path 'Report.ToolVersion' -Default '1.7.14')
 
 function Write-PMRule { Write-Host ('=' * 62) -ForegroundColor DarkGray }
 
@@ -464,6 +464,15 @@ function Show-PMArcGISMenu {
     }
 }
 
+# True when this machine is itself an ArcGIS Server node, or the operator has
+# pointed ArcGIS.StatisticsPath at a folder of statistics files. Only used to
+# decide whether the local-only request-statistics entry makes sense here.
+function Test-PMLocalArcGISServer {
+    if (-not [string]::IsNullOrWhiteSpace([string](Get-PMSetting -Path 'ArcGIS.StatisticsPath' -Default ''))) { return $true }
+    try { return ($null -ne (Get-Service -Name 'ArcGIS Server' -ErrorAction SilentlyContinue)) }
+    catch { return $false }
+}
+
 # Shared by both ArcGIS entries on the "what to check" screen below. Offers
 # to set a connection up on the spot rather than just refusing, since a
 # first-time operator landing on either entry has nowhere else obvious to go.
@@ -855,6 +864,9 @@ while (-not $ready) {
         Write-Host $agsHint -ForegroundColor DarkGray
         Write-PMMenuOption -Key '3' -Text 'ArcGIS Server - service & database connection   ' -NoNewline
         Write-Host $agsHint -ForegroundColor DarkGray
+        $reqHint = '(from statistics files; asks for the folder if not found)'
+        Write-PMMenuOption -Key '5' -Text 'ArcGIS Server - monthly requests per service    ' -NoNewline
+        Write-Host $reqHint -ForegroundColor DarkGray
         Write-Host ''
         Write-PMMenuOption -Key '4' -Text 'Test NAS / SMB connectivity                     ' -NoNewline
         Write-Host $smbHint -ForegroundColor DarkGray
@@ -872,6 +884,13 @@ while (-not $ready) {
             '2' { if (Confirm-PMArcGISConnectionReady) { $mode = 'ArcGIS' } }
             '3' { if (Confirm-PMArcGISConnectionReady) { $mode = 'ArcGISDataConn' } }
             '4' { Show-PMNasTestMenu }
+            '5' {
+                # No machine check here on purpose: the check itself finds the
+                # statistics folder (settings, then the site configuration) and
+                # asks for the path by hand when it cannot, so this also works
+                # for log files copied from another machine.
+                $mode = 'ArcGISRequests'
+            }
             'A' { Show-PMArcGISMenu }
             'Q' { Write-Host ''; Write-Host '  Cancelled.'; Write-Host ''; exit 0 }
             default {
@@ -882,7 +901,7 @@ while (-not $ready) {
         }
     }
 
-    if ($mode -eq 'ArcGIS' -or $mode -eq 'ArcGISDataConn') { $ready = $true; continue }
+    if ($mode -eq 'ArcGIS' -or $mode -eq 'ArcGISDataConn' -or $mode -eq 'ArcGISRequests') { $ready = $true; continue }
 
     # --- Server mode: how long to sample first -------------------------------
     # $chosen drives the loop rather than break/continue inside the switch.
@@ -980,6 +999,14 @@ if ($mode -eq 'ArcGISDataConn') {
     # explicit -Only already bypasses Checks.Disabled the same way -Group
     # does (see Start-PMCheck.ps1).
     & (Join-Path $PMRoot 'Start-PMCheck.ps1') -Only 'AGSSVC,AGSDATA,AGSWORKSPACE' -OutputRoot $OutputRoot -ConfigDir $ConfigDir -OpenReport
+    exit $LASTEXITCODE
+}
+
+if ($mode -eq 'ArcGISRequests') {
+    # Local-only: reads the .dat-u statistics files from this machine's disk.
+    # Named with -Only because a plain -Group ArcGIS run deliberately leaves
+    # AGSREQ out (see Start-PMCheck.ps1).
+    & (Join-Path $PMRoot 'Start-PMCheck.ps1') -Only 'AGSREQ' -OutputRoot $OutputRoot -ConfigDir $ConfigDir -OpenReport
     exit $LASTEXITCODE
 }
 
