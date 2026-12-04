@@ -16,6 +16,7 @@
 | **[docs/Manual.html](docs/Manual.html)** | **ผู้ใช้งานทั่วไป** | คู่มือฉบับเต็ม เปิดในเบราว์เซอร์ มีสารบัญ ภาพประกอบ พิมพ์เป็น PDF ได้ — **ส่งต่อให้เพื่อนร่วมงานได้เลย** |
 | `README.md` (ไฟล์นี้) | ทุกคน | ภาพรวมและวิธีเริ่มต้นแบบย่อ |
 | [docs/USAGE.md](docs/USAGE.md) | ผู้ใช้งานที่ต้องการรายละเอียด | เมนู, คำสั่ง PowerShell, กราฟแนวโน้ม CPU/หน่วยความจำ, รหัสสถานะ |
+| [docs/GUI.md](docs/GUI.md) | ทีมที่ไม่อยากพิมพ์คำสั่ง | โปรแกรมหน้าต่าง `PMtools-GUI-<เวอร์ชัน>.exe` สองภาษา ไฟล์เดียวราว 160 KB (`.\Build-PMGui.ps1`) |
 | [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) | ผู้ดูแลเครื่องมือ | แจกแบบไฟล์เดียว (.cmd/.zip) และส่งออกรายงานเป็น Word |
 | [docs/CHECKS.md](docs/CHECKS.md) | ผู้ดูแลเครื่องมือ | หัวข้อที่ตรวจทั้งหมด, การตั้งค่า, วิธีเพิ่มหัวข้อตรวจใหม่ |
 | [docs/TECHNICAL.md](docs/TECHNICAL.md) | ผู้พัฒนาต่อ | เหตุผลเชิงเทคนิคเบื้องหลังการตัดสินใจบางจุด (encoding, ภาษา Windows, เครือข่าย) |
@@ -31,13 +32,20 @@
 ไม่ตั้งค่า ไม่แก้ registry ไม่เริ่ม/หยุดบริการ ไม่ติดตั้งอะไร และ**ไม่รีสตาร์ทเครื่อง**
 สิ่งเดียวที่เขียนลงดิสก์คือโฟลเดอร์รายงานใน `Output\`
 
-มีเก้าหัวข้อที่ติดต่อออกนอกเครื่อง (`WU` ถาม WSUS/Microsoft Update, `CONN` ส่ง ping,
+มีสิบหัวข้อที่ปิดไว้และต้องเรียกใช้เอง (`WU` ถาม WSUS/Microsoft Update, `CONN` ส่ง ping,
 `SMBCONN` เชื่อมต่อพอร์ต 445 และเปิดอ่าน share ของ NAS ที่ตั้งค่าไว้,
-`AGS`/`AGSSVC`/`AGSUSAGE`/`AGSDATA`/`AGSLOG`/`AGSWORKSPACE` ตรวจ **ArcGIS Server** ผ่าน Administrator API แบบอ่านอย่างเดียว)
-ทั้งเก้า**ปิดไว้เป็นค่าเริ่มต้น** เปิดใช้เฉพาะครั้งได้ด้วย `-Only WU` หรือ `-Group ArcGIS`
+`AGS`/`AGSSVC`/`AGSUSAGE`/`AGSDATA`/`AGSLOG`/`AGSWORKSPACE` ตรวจ **ArcGIS Server** ผ่าน Administrator API แบบอ่านอย่างเดียว,
+`AGSREQ` อ่านไฟล์สถิติ `.dat-u` จากดิสก์ของเครื่อง ArcGIS Server เอง ใช้ได้เฉพาะเมื่อวาง `.cmd` บนเครื่องนั้น และสั่งด้วย `-Only AGSREQ` หรือเมนูข้อ [5] เท่านั้น ไม่รวมใน `-Group ArcGIS`)
+ทั้งสิบ**ปิดไว้เป็นค่าเริ่มต้น** เปิดใช้เฉพาะครั้งได้ด้วย `-Only WU` หรือ `-Group ArcGIS`
 เป็นต้น หัวข้อ ArcGIS ต้องตั้งค่าการเชื่อมต่อก่อนใช้งานครั้งแรกด้วย (เมนูหลัก ->
 `ArcGIS Server connection...`) และไม่รันรวมกับหัวข้อ Server ในรอบเดียวกัน
 รายละเอียดครบอยู่ใน [docs/CHECKS.md](docs/CHECKS.md#arcgis-server)
+
+### สรุปคำขอรายบริการรายเดือน (`AGSREQ`)
+
+วาง `.cmd` บนเครื่อง ArcGIS Server แล้วเลือกเมนูข้อ **[5]** (หรือสั่ง `-Only AGSREQ`) จะอ่านไฟล์สถิติ `.dat-u`
+ได้ตาราง Top N, กราฟคำขอรายวัน และไฟล์ `Summary_ArcGIS_Total_Requests_*.csv` (โครงสร้างเดียวกับเครื่องมือ Python เดิม)
+ถ้าหาโฟลเดอร์ไม่พบ จะถามให้พิมพ์ path เอง ไม่ต้องแก้ `settings.json`
 
 ---
 
@@ -51,7 +59,7 @@
 หรือสั่งจาก command line รอบเดียวจบ ไม่ผ่านเมนู (เหมาะกับ Scheduled Task หรือรันจากระยะไกล):
 
 ```cmd
-PMtools-1.7.13.cmd -Only DISK,CERT -OpenReport
+PMtools-1.7.14.cmd -Only DISK,CERT -OpenReport
 ```
 
 ผลลัพธ์ (`<ชื่อเครื่อง>_<วันเวลา>\PM-Report-<ชื่อเครื่อง>_<วันเวลา>.html`) จะออกมาข้างไฟล์ `.cmd` นั้นโดยตรง

@@ -1,4 +1,4 @@
-<#
+﻿<#
     PMtools - Preventive Maintenance assessment for Windows Server.
 
     Copy the whole PMtools folder onto the server, then either double-click
@@ -87,7 +87,7 @@ if ([string]::IsNullOrWhiteSpace($ConfigDir))  { $ConfigDir  = Join-Path $PMRoot
 Initialize-PMCore -ConfigDir $ConfigDir
 Set-PMOutputRoot -Path $OutputRoot
 
-$toolVersion = [string](Get-PMSetting -Path 'Report.ToolVersion' -Default '1.7.13')
+$toolVersion = [string](Get-PMSetting -Path 'Report.ToolVersion' -Default '1.7.14')
 
 Write-PMLog ""
 Write-PMLog "PMtools $toolVersion - Preventive Maintenance assessment" -Level Step
@@ -183,6 +183,12 @@ elseif ($Group -eq 'ArcGIS') {
     # checks are disabled by default precisely so they never show up
     # uninvited, but naming the group is exactly that invitation, so
     # Checks.Disabled does not apply here.
+    #
+    # One exception: AGSREQ reads the statistics files off the local disk of
+    # the ArcGIS Server machine, so it only makes sense when PMtools runs on
+    # that machine. It is left out of the group run and has to be asked for
+    # by name (-Only AGSREQ, or its own menu entry).
+    $checks = @($checks | Where-Object { $_.Id -ne 'AGSREQ' })
 }
 else {
     $disabled = @(Get-PMSetting -Path 'Checks.Disabled' -Default @())

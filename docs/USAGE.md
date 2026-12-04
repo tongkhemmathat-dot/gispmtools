@@ -25,7 +25,7 @@
 
 ```
 ==============================================================
-  PMtools 1.7.13 - Preventive Maintenance
+  PMtools 1.7.14 - Preventive Maintenance
   Server: SRV-APP01      2026-07-22 11:15
 ==============================================================
 
@@ -35,6 +35,7 @@
    [2]  ArcGIS Server - site, services, usage reports   (not configured)
    [3]  ArcGIS Server - service & database connection   (not configured)
    [4]  Test NAS / SMB connectivity                     (not configured)
+   [5]  ArcGIS Server - monthly requests per service    (from statistics files; asks for the folder if not found)
 
    [A]  ArcGIS Server connection...
 
@@ -51,6 +52,10 @@
   `AGSWORKSPACE` เท่านั้น — ไม่รวมสถานะไซต์/รายงานการใช้งาน/บันทึกเหตุการณ์) เหมาะกับตอนที่สนใจแค่ว่า
   บริการกับฐานข้อมูลยังใช้ได้อยู่ไหม และแต่ละบริการต่อกับ workspace ไหนบ้าง โดยไม่ต้องรอผลของหัวข้อ
   อื่นที่ไม่เกี่ยวข้อง — ต้องตั้งค่าการเชื่อมต่อไว้ก่อนเช่นเดียวกับ `[2]`
+- เลือก `[5]` เพื่ออ่าน**ไฟล์สถิติ `.dat-u`** แล้วสรุปจำนวนคำขอรายบริการรายเดือน (หัวข้อ `AGSREQ`) — ใช้เมื่อวาง
+  `.cmd` บนเครื่อง ArcGIS Server หาโฟลเดอร์ `arcgissystem\statistics` เองจากค่าตั้งค่าของ ArcGIS Server ถ้าหาไม่พบ
+  จะถามให้พิมพ์ path เอง (เช่น `D:\arcgisserver\directories\arcgissystem\statistics` หรือโฟลเดอร์ที่คัดลอกมาจากเครื่องอื่น)
+  ผลคือตาราง Top N กราฟคำขอรายวัน และไฟล์ `Summary_ArcGIS_Total_Requests_*.csv` ในโฟลเดอร์ `Output\`
 - เลือก `[4]` เพื่อเข้าเมนูย่อย **ทดสอบ NAS / SMB** ซึ่งมีสองทาง:
   - **ทดสอบปลายทางที่ตั้งค่าไว้** (ถ้ามี) — รันเฉพาะหัวข้อ `SMBCONN` ทันที ผลไปอยู่ในรายงาน HTML เหมือนหัวข้อตรวจอื่น
   - **ทดสอบ path ที่พิมพ์เอง (custom path)** — ไม่ต้องตั้งค่าไว้ล่วงหน้า พิมพ์ server/พอร์ต/share path ตรงนั้นได้เลย
@@ -65,7 +70,7 @@
 
 ```
 ==============================================================
-  PMtools 1.7.13 - Preventive Maintenance
+  PMtools 1.7.14 - Preventive Maintenance
   Server: SRV-APP01      2026-07-22 11:15
 ==============================================================
 
@@ -134,6 +139,7 @@
 .\Start-PMCheck.ps1 -Only AGS                     # เฉพาะสถานะไซต์และเครื่อง
 .\Start-PMCheck.ps1 -Only AGSDATA                 # เฉพาะการเชื่อมต่อฐานข้อมูลที่ลงทะเบียนไว้
 .\Start-PMCheck.ps1 -Only AGSLOG                  # เฉพาะบันทึกเหตุการณ์ระดับ SEVERE/WARNING
+.\Start-PMCheck.ps1 -Only AGSREQ                  # คำขอรายบริการรายเดือนจากไฟล์สถิติ (รันบนเครื่อง ArcGIS Server)
 ```
 
 **`-Group` แยก Server กับ ArcGIS ออกจากกันเด็ดขาด** เพราะเครื่องแม่ข่ายทั่วไปกับไซต์ ArcGIS Server
