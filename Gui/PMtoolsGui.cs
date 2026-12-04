@@ -35,48 +35,48 @@ namespace PMtools
         {
             { "title",        new[] { "PMtools - ตรวจสอบเพื่อบำรุงรักษาเชิงป้องกัน", "PMtools - Preventive Maintenance" } },
             { "language",     new[] { "ภาษา", "Language" } },
-            { "what",         new[] { "ต้องการตรวจอะไร", "What do you want to check?" } },
-            { "preset.server",   new[] { "Server - ตรวจเครื่องตามปกติ", "Server - regular maintenance checks" } },
-            { "preset.arcgis",   new[] { "ArcGIS Server - ไซต์ บริการ รายงานการใช้งาน", "ArcGIS Server - site, services, usage" } },
-            { "preset.dataconn", new[] { "ArcGIS Server - บริการและการเชื่อมต่อฐานข้อมูล", "ArcGIS Server - services & databases" } },
-            { "preset.requests", new[] { "ArcGIS Server - คำขอรายบริการรายเดือน (ไฟล์สถิติ)", "ArcGIS Server - monthly requests (statistics files)" } },
-            { "preset.custom",   new[] { "เลือกเอง (ติ๊กรายการทางขวา)", "Custom (tick the list on the right)" } },
-            { "checks",       new[] { "หัวข้อที่ตรวจ", "Checks" } },
-            { "outFolder",    new[] { "โฟลเดอร์เก็บรายงาน:", "Report folder:" } },
-            { "statsFolder",  new[] { "โฟลเดอร์ไฟล์สถิติ (.dat-u):", "Statistics folder (.dat-u):" } },
-            { "statsHint",    new[] { "เว้นว่าง = หาให้อัตโนมัติจากค่าของ ArcGIS Server", "Blank = find it automatically from the ArcGIS Server configuration" } },
-            { "sample",       new[] { "เก็บกราฟ CPU/หน่วยความจำก่อน (นาที, 0 = ไม่เก็บ):", "Sample CPU/memory first (minutes, 0 = none):" } },
+            { "what", new[] { "1. เลือกชุดการตรวจ", "1. Choose what to check" } },
+            { "preset.server", new[] { "ตรวจสุขภาพเครื่อง Server (ประจำเดือน)", "Server health check (routine)" } },
+            { "preset.arcgis", new[] { "ArcGIS Server - ตรวจภาพรวมทั้งหมด", "ArcGIS Server - full overview" } },
+            { "preset.dataconn", new[] { "ArcGIS Server - บริการแผนที่และฐานข้อมูล", "ArcGIS Server - map services and databases" } },
+            { "preset.requests", new[] { "ArcGIS Server - สถิติการใช้งานรายเดือน", "ArcGIS Server - monthly usage statistics" } },
+            { "preset.custom", new[] { "เลือกเอง (ติ๊กหัวข้อที่ต้องการทางขวา)", "Custom (tick the items on the right)" } },
+            { "checks", new[] { "2. หัวข้อที่จะตรวจ", "2. Items to be checked" } },
+            { "outFolder", new[] { "3. บันทึกรายงานไว้ที่:", "3. Save the report to:" } },
+            { "statsFolder", new[] { "โฟลเดอร์ไฟล์สถิติการใช้งาน (.dat-u):", "Usage statistics folder (.dat-u files):" } },
+            { "statsHint", new[] { "ปล่อยว่างไว้ โปรแกรมจะหาโฟลเดอร์ให้เอง", "Leave blank and the tool will find it for you" } },
+            { "sample", new[] { "เฝ้าดู CPU/หน่วยความจำก่อนตรวจ (นาที, 0 = ข้าม):", "Monitor CPU/memory first (minutes, 0 = skip):" } },
             { "browse",       new[] { "เลือก...", "Browse..." } },
-            { "connection",   new[] { "การเชื่อมต่อ ArcGIS Server:", "ArcGIS Server connection:" } },
-            { "connNone",     new[] { "(ยังไม่ได้ตั้งค่า)", "(not configured)" } },
+            { "connection", new[] { "บัญชีเข้า ArcGIS Server:", "ArcGIS Server sign-in:" } },
+            { "connNone", new[] { "(ยังไม่ได้ตั้งค่า - กด \"ตั้งค่า...\" ก่อน)", "(not set up - click \"Set up...\" first)" } },
             { "connSet",      new[] { "ตั้งค่า...", "Set up..." } },
-            { "run",          new[] { "เริ่มตรวจ", "Run" } },
+            { "run", new[] { "▶ เริ่มตรวจ", "▶ Start check" } },
             { "cancel",       new[] { "ยกเลิก", "Cancel" } },
-            { "openReport",   new[] { "เปิดรายงาน", "Open report" } },
-            { "openFolder",   new[] { "เปิดโฟลเดอร์รายงาน", "Open report folder" } },
-            { "openCsv",      new[] { "เปิดไฟล์ CSV", "Open CSV" } },
-            { "openConfig",   new[] { "เปิดโฟลเดอร์ตั้งค่า", "Open settings folder" } },
-            { "log",          new[] { "บันทึกการทำงาน", "Log" } },
+            { "openReport", new[] { "ดูรายงาน", "View report" } },
+            { "openFolder", new[] { "เปิดโฟลเดอร์ที่เก็บรายงาน", "Open report folder" } },
+            { "openCsv", new[] { "เปิดข้อมูล CSV (Excel)", "Open CSV (Excel)" } },
+            { "openConfig", new[] { "ตั้งค่าขั้นสูง", "Advanced settings" } },
+            { "log", new[] { "ความคืบหน้า", "Progress" } },
             { "loading",      new[] { "กำลังโหลดรายการตรวจ...", "Loading the list of checks..." } },
             { "loadFailed",   new[] { "โหลดรายการตรวจไม่สำเร็จ: ", "Could not load the list of checks: " } },
             { "noneSelected", new[] { "ยังไม่ได้เลือกหัวข้อที่จะตรวจ", "Select at least one check." } },
-            { "mixed",        new[] { "ไม่สามารถตรวจหัวข้อ Server และ ArcGIS ในรอบเดียวกันได้ กรุณาเลือกอย่างใดอย่างหนึ่ง", "Server and ArcGIS checks cannot be run together. Pick one side." } },
-            { "needConn",     new[] { "หัวข้อ ArcGIS ต้องตั้งค่าการเชื่อมต่อก่อน ต้องการตั้งค่าตอนนี้ไหม", "The ArcGIS checks need a connection first. Set it up now?" } },
+            { "mixed", new[] { "ตรวจ Server และ ArcGIS พร้อมกันไม่ได้ กรุณาเลือกทีละกลุ่ม", "Server and ArcGIS checks can't run in the same round. Please pick one group." } },
+            { "needConn", new[] { "หัวข้อ ArcGIS ต้องใช้ชื่อผู้ใช้และรหัสผ่านของ ArcGIS Server ตั้งค่าตอนนี้เลยไหม", "The ArcGIS checks need an ArcGIS Server username and password. Set it up now?" } },
             { "running",      new[] { "กำลังตรวจ...", "Running..." } },
             { "finished",     new[] { "เสร็จสิ้น", "Finished" } },
             { "cancelled",    new[] { "ยกเลิกแล้ว", "Cancelled" } },
             { "failedStart",  new[] { "เริ่มโปรแกรมตรวจไม่สำเร็จ: ", "Could not start the engine: " } },
-            { "notAdmin",     new[] { "หมายเหตุ: ไม่ได้รันด้วยสิทธิ์ผู้ดูแลระบบ บางหัวข้ออาจได้ข้อมูลไม่ครบ", "Note: not running as Administrator - some checks may be incomplete." } },
-            { "resultOk",     new[] { "ผล: ไม่มีรายการที่ต้องดำเนินการ", "Result: no action items." } },
-            { "resultWarn",   new[] { "ผล: มีรายการที่ควรเฝ้าระวัง ดูในรายงาน", "Result: items to monitor - see the report." } },
-            { "resultCrit",   new[] { "ผล: พบรายการวิกฤต ดูในรายงาน", "Result: critical items found - see the report." } },
-            { "resultFail",   new[] { "ผล: โปรแกรมทำงานไม่จบ ดูข้อความด้านบน", "Result: the tool did not finish. See the messages above." } },
+            { "notAdmin", new[] { "⚠ ยังไม่ได้เปิดโปรแกรมแบบ \"Run as administrator\" บางหัวข้ออาจแสดงข้อมูลไม่ครบ - คลิกขวาที่ไฟล์ .exe แล้วเลือก Run as administrator", "⚠ Not started with \"Run as administrator\" - some items may be incomplete. Right-click the .exe and choose Run as administrator." } },
+            { "resultOk", new[] { "ผล: ปกติดี ไม่พบสิ่งที่ต้องแก้ไข", "Result: all good, nothing to fix." } },
+            { "resultWarn", new[] { "ผล: มีบางเรื่องที่ควรติดตาม - เปิดรายงานเพื่อดูรายละเอียด", "Result: some items need attention - open the report." } },
+            { "resultCrit", new[] { "ผล: พบปัญหาร้ายแรง ควรแก้ไขโดยเร็ว - เปิดรายงาน", "Result: serious problems found, fix soon - open the report." } },
+            { "resultFail", new[] { "ผล: ตรวจไม่สำเร็จ ดูข้อความในช่องความคืบหน้า", "Result: the check did not finish. See the Progress box." } },
             // connection dialog
             { "c.title",      new[] { "การเชื่อมต่อ ArcGIS Server", "ArcGIS Server connection" } },
             { "c.url",        new[] { "ที่อยู่ไซต์ (เช่น https://server:6443/arcgis):", "Site URL (e.g. https://server:6443/arcgis):" } },
-            { "c.auth",       new[] { "การยืนยันตัวตน:", "Sign-in mode:" } },
-            { "c.authServer", new[] { "บัญชีของ ArcGIS Server เอง", "ArcGIS Server's own account" } },
-            { "c.authPortal", new[] { "ผ่าน Portal for ArcGIS (federated)", "Through Portal for ArcGIS (federated)" } },
+            { "c.auth", new[] { "วิธีเข้าสู่ระบบ:", "How do you sign in?" } },
+            { "c.authServer", new[] { "บัญชีของ ArcGIS Server โดยตรง", "A direct ArcGIS Server account" } },
+            { "c.authPortal", new[] { "ผ่าน Portal for ArcGIS (กรณีเชื่อมกับ Portal)", "Through Portal for ArcGIS (if linked to a Portal)" } },
             { "c.portal",     new[] { "ที่อยู่ Portal:", "Portal URL:" } },
             { "c.user",       new[] { "ชื่อผู้ใช้ (ใช้บัญชีที่อ่านไซต์ได้อย่างเดียวก็พอ):", "Username (a read-only account is enough):" } },
             { "c.pass",       new[] { "รหัสผ่าน:", "Password:" } },
@@ -87,9 +87,14 @@ namespace PMtools
             { "c.needAll",    new[] { "กรอกที่อยู่ไซต์ ชื่อผู้ใช้ และรหัสผ่านให้ครบ", "Fill in the URL, username and password." } },
             { "c.needPortal", new[] { "กรอกที่อยู่ Portal", "Fill in the Portal URL." } },
             { "c.testing",    new[] { "กำลังทดสอบ...", "Working..." } },
-            { "c.saved",      new[] { "บันทึกแล้ว (เข้ารหัสด้วย DPAPI ผูกกับบัญชี Windows นี้)", "Saved (encrypted with DPAPI, tied to this Windows account)." } },
+            { "c.saved", new[] { "บันทึกแล้ว (เข้ารหัสไว้ ใช้ได้เฉพาะบัญชี Windows นี้)", "Saved (encrypted; works only for this Windows account)." } },
             { "c.removed",    new[] { "ลบแล้ว", "Removed." } },
             { "c.ok",         new[] { "เชื่อมต่อสำเร็จ", "Connected" } },
+            { "preset.desc.server", new[] { "ตรวจดิสก์ CPU/RAM บริการ อัปเดต ไวรัส ฯลฯ ของเครื่องนี้", "Checks this machine: disks, CPU/RAM, services, updates, antivirus and more." } },
+            { "preset.desc.arcgis", new[] { "ตรวจ ArcGIS Server ครบทุกด้าน ยกเว้นสถิติรายเดือน", "Checks ArcGIS Server end to end, except the monthly statistics." } },
+            { "preset.desc.dataconn", new[] { "ดูว่าบริการแผนที่ทำงานอยู่ และต่อฐานข้อมูลได้", "Shows whether map services are running and can reach their databases." } },
+            { "preset.desc.requests", new[] { "สรุปจำนวนครั้งที่แต่ละบริการถูกเรียกใช้ในแต่ละเดือน จากไฟล์สถิติ .dat-u ที่ ArcGIS Server เก็บไว้ในเครื่อง Server", "Monthly count of how often each service was called, read from the .dat-u usage files ArcGIS Server keeps on disk." } },
+            { "preset.desc.custom", new[] { "ติ๊กหัวข้อเองได้ทางขวา (Server กับ ArcGIS ปนกันไม่ได้)", "Tick the items you want on the right (Server and ArcGIS cannot be mixed)." } },
             { "c.fail",       new[] { "ไม่สำเร็จ: ", "Failed: " } },
         };
 
@@ -305,7 +310,9 @@ namespace PMtools
         public bool DefaultEnabled;
         public override string ToString()
         {
-            return Id + "  -  " + (Tx.Lang == 0 ? TitleTh : TitleEn);
+            string title = Tx.Lang == 0 ? TitleTh : TitleEn;
+            if (title.IndexOf(Id, StringComparison.OrdinalIgnoreCase) >= 0) return title;
+            return title + "   (" + Id + ")";
         }
     }
 
@@ -451,6 +458,7 @@ namespace PMtools
         bool suppress = false;
 
         ComboBox cbLang;
+        Label lPresetDesc, lAdmin;
         Label lTitle, lLang, lWhat, lChecks, lOut, lStats, lStatsHint, lSample, lConn, lConnVal, lLog, lState;
         RadioButton rbServer, rbArcgis, rbData, rbReq, rbCustom;
         CheckedListBox clb;
@@ -461,7 +469,7 @@ namespace PMtools
         TextBox log;
 
         // Test hooks (command line): --shot <png> --autorun <server|req> --stats <dir> --out <dir>
-        public string ShotPath, AutoRun, AutoStats, AutoOut;
+        public string ShotPath, AutoRun, AutoStats, AutoOut, PresetArg, LangArg;
 
         Process proc;
         bool cancelled;
@@ -503,7 +511,7 @@ namespace PMtools
             rbReq.CheckedChanged += OnPreset; rbCustom.CheckedChanged += OnPreset;
 
             lChecks = new Label(); lChecks.Left = 430; lChecks.Top = 50; lChecks.Width = 300; lChecks.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-            clb = new CheckedListBox(); clb.Left = 430; clb.Top = 72; clb.Width = 516; clb.Height = 166; clb.CheckOnClick = true;
+            clb = new CheckedListBox(); clb.Left = 430; clb.Top = 72; clb.Width = 516; clb.Height = 174; clb.CheckOnClick = true;
             clb.Font = new Font("Segoe UI", 9f);
             clb.ItemCheck += OnItemCheck;
             Controls.AddRange(new Control[] { lWhat, rbServer, rbArcgis, rbData, rbReq, rbCustom, lChecks, clb });
@@ -552,6 +560,19 @@ namespace PMtools
             log.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             Controls.AddRange(new Control[] { bRun, bCancel, bReport, bFolder, bCsv, bConfig, progress, lState, lLog, log });
 
+            lPresetDesc = new Label(); lPresetDesc.Left = 36; lPresetDesc.Top = 204; lPresetDesc.Width = 380; lPresetDesc.Height = 40;
+            lPresetDesc.ForeColor = Color.DimGray;
+            lOut.AutoSize = false; lOut.Height = 20; lStats.AutoSize = false; lStats.Height = 20; lStatsHint.AutoSize = false; lStatsHint.Height = 20;
+            lAdmin = new Label(); lAdmin.Left = 16; lAdmin.Width = 930; lAdmin.Height = 36; lAdmin.ForeColor = Color.DarkOrange;
+            lAdmin.Font = new Font("Segoe UI", 9f, FontStyle.Bold); lAdmin.Visible = false;
+            Controls.Add(lPresetDesc); Controls.Add(lAdmin);
+            lAdmin.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+
+            bRun.BackColor = Color.SeaGreen; bRun.ForeColor = Color.White;
+            bRun.FlatStyle = FlatStyle.Flat; bRun.FlatAppearance.BorderSize = 0;
+            lState.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
+            Relayout();
+
             // keep right-hand controls attached to the right edge when resized
             foreach (Control c in new Control[] { clb, tbOut, tbStats, progress, lState })
                 c.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -580,6 +601,56 @@ namespace PMtools
             bRun.Text = Tx.T("run"); bCancel.Text = Tx.T("cancel"); bReport.Text = Tx.T("openReport");
             bFolder.Text = Tx.T("openFolder"); bCsv.Text = Tx.T("openCsv"); bConfig.Text = Tx.T("openConfig");
             lLog.Text = Tx.T("log");
+            lAdmin.Text = Tx.T("notAdmin");
+            UpdatePresetDesc();
+        }
+
+        void UpdatePresetDesc()
+        {
+            string key = "preset.desc.custom";
+            if (rbServer.Checked) key = "preset.desc.server";
+            else if (rbArcgis.Checked) key = "preset.desc.arcgis";
+            else if (rbData.Checked) key = "preset.desc.dataconn";
+            else if (rbReq.Checked) key = "preset.desc.requests";
+            lPresetDesc.Text = "ℹ  " + Tx.T(key);
+        }
+
+        // Rows that only matter for some choices are hidden (not greyed out) and
+        // everything below them moves up, so the form only shows what applies.
+        void Relayout()
+        {
+            List<string> ids = TickedIds();
+            bool req = ids.Contains("AGSREQ"), trend = ids.Contains("TREND"), conn = false;
+            foreach (string id in ids) if (id.StartsWith("AGS") && id != "AGSREQ") conn = true;
+
+            int y = 252;
+            lAdmin.Visible = !isAdmin && checks.Count > 0;
+            if (lAdmin.Visible) { lAdmin.Top = y; y += lAdmin.Height + 4; }
+
+            lOut.Top = y; tbOut.Top = y + 22; bOutBrowse.Top = y + 21; y += 58;
+
+            lStats.Visible = lStatsHint.Visible = tbStats.Visible = bStatsBrowse.Visible = req;
+            if (req) { lStats.Top = y; lStatsHint.Top = y; tbStats.Top = y + 22; bStatsBrowse.Top = y + 21; y += 58; }
+
+            lSample.Visible = nudSample.Visible = trend;
+            if (trend) { lSample.Top = y; nudSample.Top = y - 1; y += 32; }
+
+            lConn.Visible = lConnVal.Visible = bConn.Visible = conn;
+            if (conn) { lConn.Top = y; lConnVal.Top = y; bConn.Top = y - 2; y += 32; }
+
+            y += 6;
+            bRun.SetBounds(16, y, 150, 40);
+            bCancel.SetBounds(172, y, 90, 40);
+            bReport.SetBounds(290, y, 130, 40);
+            bFolder.SetBounds(426, y, 190, 40);
+            bCsv.SetBounds(622, y, 150, 40);
+            bConfig.SetBounds(786, y + 5, 160, 30);
+            y += 50;
+
+            progress.Top = y; y += 22;
+            lState.Top = y; lState.Height = 24; y += 28;
+            lLog.Top = y; y += 20;
+            log.Top = y; log.Height = Math.Max(60, ClientSize.Height - y - 12);
         }
 
         // ---- start-up -------------------------------------------------
@@ -622,8 +693,8 @@ namespace PMtools
             RefreshConnLabel();
             ApplyPreset();
             bRun.Enabled = true;
-            lState.Text = isAdmin ? "" : Tx.T("notAdmin");
-            lState.ForeColor = isAdmin ? Color.Black : Color.DarkOrange;
+            lState.Text = "";
+            lState.ForeColor = Color.Black;
 
             if (!string.IsNullOrEmpty(AutoRun))
             {
@@ -633,7 +704,16 @@ namespace PMtools
                 ApplyPreset();
                 StartRun();
             }
-            else if (!string.IsNullOrEmpty(ShotPath)) { Snapshot(); Close(); }
+            else if (!string.IsNullOrEmpty(ShotPath))
+            {
+                if (PresetArg == "arcgis") rbArcgis.Checked = true;
+                else if (PresetArg == "req") rbReq.Checked = true;
+                else if (PresetArg == "data") rbData.Checked = true;
+                if (LangArg == "en") cbLang.SelectedIndex = 1;
+                Application.DoEvents();
+                Refresh(); Application.DoEvents();
+                Snapshot(); Close();
+            }
         }
 
         void Snapshot()
@@ -645,22 +725,53 @@ namespace PMtools
             }
         }
 
-        string DefaultOutFolder()
+        // Reports go to <D:>\GISPMTOOLREPORT. If there is no D: fixed disk, the
+        // last fixed disk letter is used instead (usually the big data drive on
+        // a server). The folder is created on demand. Only when no fixed disk
+        // can be written is it Documents\GISPMTOOLREPORT.
+        public const string ReportFolderName = "GISPMTOOLREPORT";
+
+        static string DefaultOutFolder()
         {
-            string exeDir = Path.GetDirectoryName(Application.ExecutablePath);
+            List<string> roots = new List<string>();
             try
             {
-                string probe = Path.Combine(exeDir, "pmwrite-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".tmp");
-                File.WriteAllText(probe, "x");
-                File.Delete(probe);
-                return exeDir;
+                foreach (DriveInfo d in DriveInfo.GetDrives())
+                {
+                    if (d.DriveType == DriveType.Fixed && d.IsReady) roots.Add(d.Name);
+                }
             }
-            catch
+            catch { }
+            roots.Sort(StringComparer.OrdinalIgnoreCase);
+
+            List<string> candidates = new List<string>();
+            foreach (string r in roots) if (r.StartsWith("D", StringComparison.OrdinalIgnoreCase)) candidates.Add(r);
+            if (roots.Count > 0 && candidates.Count == 0) candidates.Add(roots[roots.Count - 1]);
+            // if D: exists but cannot be written, fall back to the last disk too
+            if (roots.Count > 0 && !candidates.Contains(roots[roots.Count - 1])) candidates.Add(roots[roots.Count - 1]);
+
+            foreach (string root in candidates)
             {
-                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PMtools-Reports");
+                string dir = Path.Combine(root, ReportFolderName);
+                if (CanWrite(dir)) return dir;
             }
+            string docs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), ReportFolderName);
+            CanWrite(docs);
+            return docs;
         }
 
+        static bool CanWrite(string dir)
+        {
+            try
+            {
+                Directory.CreateDirectory(dir);
+                string probe = Path.Combine(dir, "pmwrite-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".tmp");
+                File.WriteAllText(probe, "x");
+                File.Delete(probe);
+                return true;
+            }
+            catch { return false; }
+        }
         // ---- check list / presets -------------------------------------
         void RefreshChecksList()
         {
@@ -688,6 +799,7 @@ namespace PMtools
 
         void ApplyPreset()
         {
+            UpdatePresetDesc();
             if (rbCustom.Checked) { UpdateOptionState(); return; }
             suppress = true;
             for (int i = 0; i < clb.Items.Count; i++)
@@ -711,6 +823,7 @@ namespace PMtools
             BeginInvoke((MethodInvoker)delegate
             {
                 suppress = true; rbCustom.Checked = true; suppress = false;
+                UpdatePresetDesc();
                 UpdateOptionState();
             });
         }
@@ -726,6 +839,7 @@ namespace PMtools
             }
             tbStats.Enabled = bStatsBrowse.Enabled = lStats.Enabled = lStatsHint.Enabled = req;
             nudSample.Enabled = lSample.Enabled = !anyArcgis;
+            Relayout();
         }
 
         // ---- connection ------------------------------------------------
@@ -965,6 +1079,8 @@ namespace PMtools
                 else if (a[i] == "--autorun") f.AutoRun = a[i + 1];
                 else if (a[i] == "--stats") f.AutoStats = a[i + 1];
                 else if (a[i] == "--out") f.AutoOut = a[i + 1];
+                else if (a[i] == "--preset") f.PresetArg = a[i + 1];
+                else if (a[i] == "--lang") f.LangArg = a[i + 1];
             }
             Application.Run(f);
         }

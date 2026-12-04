@@ -91,7 +91,7 @@
   "disk.finding.crit":     { "th": "ไดรฟ์ {0} เหลือพื้นที่ว่างเพียง {1}% ({2} GB) อยู่ในระดับวิกฤต ควรเร่งลบข้อมูลที่ไม่จำเป็น ย้ายข้อมูลออก หรือขยายพื้นที่โดยด่วน เพื่อป้องกันระบบหยุดทำงาน", "en": "Drive {0} has only {1}% free ({2} GB), which is critical. Urgently remove unnecessary data, relocate files, or expand the volume to prevent service disruption." },
   "disk.finding.warn":     { "th": "ไดรฟ์ {0} เหลือพื้นที่ว่าง {1}% ({2} GB) ต่ำกว่าเกณฑ์ที่กำหนด ควรวางแผนจัดการพื้นที่หรือขยายความจุ", "en": "Drive {0} has {1}% free ({2} GB), below the defined threshold. Plan for cleanup or capacity expansion." },
 
-  "perf.title":            { "th": "การใช้งานหน่วยประมวลผลและหน่วยความจำ", "en": "CPU and Memory Utilization" },
+  "perf.title":            { "th": "CPU และหน่วยความจำ (RAM) ตอนนี้", "en": "CPU and Memory (RAM) Right Now" },
   "perf.summary":          { "th": "หน่วยประมวลผลใช้งาน {0}% หน่วยความจำคงเหลือ {1}% ({2} GB)", "en": "CPU at {0}%, memory {1}% free ({2} GB)" },
   "perf.item.cpu":         { "th": "การใช้งานหน่วยประมวลผล", "en": "CPU Utilization" },
   "perf.item.ramtotal":    { "th": "หน่วยความจำทั้งหมด", "en": "Total Physical Memory" },
@@ -102,7 +102,7 @@
   "perf.finding.cpu":      { "th": "หน่วยประมวลผลถูกใช้งานที่ระดับ {0}% ซึ่งเกินเกณฑ์ที่กำหนด ควรตรวจสอบโปรเซสที่ใช้ทรัพยากรสูงในตารางหัวข้อถัดไป และพิจารณาปรับปรุงประสิทธิภาพหรือเพิ่มทรัพยากร", "en": "CPU utilization is {0}%, exceeding the defined threshold. Review the top-consuming processes in the following section and consider tuning or adding resources." },
   "perf.finding.mem":      { "th": "หน่วยความจำคงเหลือเพียง {0}% ({1} GB) ต่ำกว่าเกณฑ์ที่กำหนด ควรตรวจสอบโปรเซสที่ใช้หน่วยความจำสูง และพิจารณาเพิ่มหน่วยความจำให้เครื่องแม่ข่าย", "en": "Only {0}% of memory ({1} GB) remains available, below the defined threshold. Review memory-intensive processes and consider adding physical memory." },
 
-  "trend.title":           { "th": "แนวโน้มการใช้ทรัพยากรตามช่วงเวลา", "en": "Resource Utilization Over Time" },
+  "trend.title":           { "th": "กราฟ CPU/RAM ย้อนหลัง (ตามช่วงที่เฝ้าดู)", "en": "CPU/RAM Trend (over the monitoring period)" },
   "trend.summary":         { "th": "เก็บข้อมูลต่อเนื่อง {0} นาที ({1} ตัวอย่าง) หน่วยประมวลผลเฉลี่ย {2}% หน่วยความจำที่ใช้เฉลี่ย {3}%", "en": "Sampled continuously for {0} minutes ({1} samples). CPU averaged {2}%, memory in use averaged {3}%." },
   "trend.summary.none":    { "th": "ยังไม่มีข้อมูลการเก็บตัวอย่าง หากต้องการกราฟแนวโน้ม ให้สั่ง .\\Start-PMMonitor.ps1 -Minutes 30 ก่อนแล้วจึงสร้างรายงานอีกครั้ง", "en": "No sampling data is available. To include the trend chart, run .\\Start-PMMonitor.ps1 -Minutes 30 and then rebuild the report." },
   "trend.summary.stale":   { "th": "ข้อมูลการเก็บตัวอย่างล่าสุดมีอายุ {0} ชั่วโมง ซึ่งเกิน {1} ชั่วโมง จึงไม่นำมาแสดงเพราะไม่สะท้อนสภาพปัจจุบัน", "en": "The most recent sampling data is {0} hours old, beyond the {1}-hour limit, so it is not shown: it no longer reflects current conditions." },
@@ -118,7 +118,7 @@
   "trend.finding.cpu":     { "th": "หน่วยประมวลผลถูกใช้งานในระดับสูงอย่างต่อเนื่อง โดยเปอร์เซ็นไทล์ที่ 95 อยู่ที่ {0}% ตลอดช่วง {1} นาทีที่เก็บข้อมูล (สูงสุด {2}%) ซึ่งเกินเกณฑ์ {3}% ค่านี้สะท้อนภาระงานที่เกิดต่อเนื่องไม่ใช่การกระชากชั่วครู่ ควรตรวจสอบโปรเซสที่ใช้ทรัพยากรสูงและพิจารณาเพิ่มทรัพยากรให้เครื่องแม่ข่าย", "en": "CPU utilization is sustained at a high level: the 95th percentile was {0}% across the {1}-minute sampling window (peak {2}%), exceeding the {3}% threshold. This reflects continuous load rather than a brief spike. Review the top-consuming processes and consider adding capacity." },
   "trend.finding.mem":     { "th": "หน่วยความจำถูกใช้งานในระดับสูงอย่างต่อเนื่อง โดยเปอร์เซ็นไทล์ที่ 95 ของการใช้งานอยู่ที่ {0}% ตลอดช่วง {1} นาทีที่เก็บข้อมูล (สูงสุด {2}%) ควรตรวจสอบโปรเซสที่ใช้หน่วยความจำสูง และพิจารณาเพิ่มหน่วยความจำให้เครื่องแม่ข่าย", "en": "Memory utilization is sustained at a high level: the 95th percentile was {0}% across the {1}-minute sampling window (peak {2}%). Review memory-intensive processes and consider adding physical memory." },
 
-  "proc.title":            { "th": "โปรเซสที่ใช้ทรัพยากรสูงสุด", "en": "Top Resource-Consuming Processes" },
+  "proc.title":            { "th": "โปรแกรมที่ใช้ CPU/RAM มากที่สุด", "en": "Programs Using the Most CPU/RAM" },
   "proc.summary":          { "th": "แสดงโปรเซสที่ใช้หน่วยความจำสูงสุด {0} อันดับแรก เพื่อใช้ประกอบการวิเคราะห์", "en": "Top {0} processes by memory usage, shown for diagnostic reference." },
   "proc.col.name":         { "th": "ชื่อโปรเซส", "en": "Process" },
   "proc.col.pid":          { "th": "รหัสโปรเซส", "en": "PID" },
@@ -152,7 +152,7 @@
   "evt.finding.error":     { "th": "พบเหตุการณ์ผิดพลาดจาก \"{0}\" รหัส {1} จำนวน {2} ครั้ง (ล่าสุด {3}) ควรตรวจสอบว่าเป็นเหตุการณ์ที่เกิดซ้ำต่อเนื่องหรือไม่", "en": "Error events from \"{0}\" (Event ID {1}) occurred {2} time(s), most recently {3}. Determine whether the condition is recurring." },
   "evt.finding.truncated": { "th": "จำนวนเหตุการณ์ที่พบมีมากกว่าที่กำหนดให้อ่าน ({0} รายการ) รายงานนี้แสดงเฉพาะส่วนที่อ่านได้ ควรตรวจสอบบันทึกเหตุการณ์บนเครื่องโดยตรงเพิ่มเติม", "en": "The number of events exceeded the read limit ({0}). This report covers only the events read; review the event logs on the server directly." },
 
-  "smb.title":             { "th": "บันทึกเหตุการณ์ SMB Client", "en": "SMB Client Event Log" },
+  "smb.title":             { "th": "ปัญหาการเข้าถึงไฟล์แชร์ (SMB)", "en": "File Share (SMB) Errors" },
   "smb.summary.ok":        { "th": "ไม่พบเหตุการณ์ผิดพลาดของ SMB Client ในบันทึก Microsoft-Windows-SmbClient/Connectivity ช่วง {0} วันที่ผ่านมา", "en": "No warning or error events in the SMB client connectivity log in the past {0} days." },
   "smb.summary.issue":     { "th": "พบเหตุการณ์ SMB Client รวม {0} รายการ (วิกฤต {1} รายการ) ในช่วง {2} วันที่ผ่านมา จัดกลุ่มได้ {3} ประเภท", "en": "{0} SMB client event(s) found ({1} critical) in the past {2} days, grouped into {3} distinct types." },
   "smb.level.warn":        { "th": "เฝ้าระวัง", "en": "Warning" },
@@ -241,7 +241,7 @@
   "time.finding.nosync":   { "th": "เครื่องแม่ข่ายไม่ได้เทียบเวลากับแหล่งอ้างอิงมาตรฐาน ซึ่งอาจส่งผลต่อความถูกต้องของบันทึกเหตุการณ์ การตรวจสอบย้อนหลัง และการยืนยันตัวตนข้ามระบบ ควรตั้งค่าบริการเทียบเวลาให้ชี้ไปยังแหล่งอ้างอิงของหน่วยงานหรือแหล่งมาตรฐานที่เชื่อถือได้", "en": "The server is not synchronized with a reference time source. This can affect log accuracy, auditability, and cross-system authentication. Configure the time service to point to an organizational or trusted reference source." },
   "time.finding.svcstopped": { "th": "บริการเทียบเวลา (Windows Time) ไม่ได้ทำงานอยู่ ควรตรวจสอบและสั่งให้บริการทำงาน พร้อมตั้งค่าให้เริ่มทำงานอัตโนมัติ", "en": "The Windows Time service is not running. Start the service and configure it to start automatically." },
 
-  "net.title":             { "th": "อุปกรณ์เครือข่ายและการตั้งค่า", "en": "Network Adapters and Configuration" },
+  "net.title":             { "th": "การ์ดเครือข่ายและค่า IP", "en": "Network Cards and IP Settings" },
   "net.summary":           { "th": "พบอุปกรณ์เครือข่ายที่เชื่อมต่ออยู่ {0} รายการ", "en": "{0} network adapter(s) are connected." },
   "net.summary.issue":     { "th": "พบอุปกรณ์เครือข่ายที่เชื่อมต่ออยู่ {0} รายการ และพบประเด็นที่ควรตรวจสอบ", "en": "{0} adapter(s) connected, with configuration issues requiring review." },
   "net.col.name":          { "th": "ชื่ออุปกรณ์", "en": "Adapter" },
@@ -254,7 +254,7 @@
   "net.finding.nodns.all": { "th": "ไม่พบการกำหนดเซิร์ฟเวอร์ชื่อโดเมน (DNS) บนอุปกรณ์เครือข่ายใดเลย ทำให้เครื่องแม่ข่ายไม่สามารถแปลงชื่อเครื่องเป็นหมายเลขไอพีได้ ซึ่งกระทบต่อการติดต่อกับระบบอื่นเกือบทั้งหมด ควรตรวจสอบการตั้งค่าโดยด่วน", "en": "No DNS server is configured on any adapter, so the server cannot resolve names to addresses. This affects nearly all communication with other systems. Review the configuration urgently." },
   "net.finding.nogw.all":  { "th": "ไม่พบการกำหนดเกตเวย์บนอุปกรณ์เครือข่ายใดเลย ทำให้เครื่องแม่ข่ายติดต่อออกนอกวงเครือข่ายของตนเองไม่ได้ ควรตรวจสอบการตั้งค่า เว้นแต่เป็นการออกแบบให้เครื่องนี้ทำงานเฉพาะภายในวงเดียวโดยตั้งใจ", "en": "No default gateway is configured on any adapter, so the server cannot reach anything outside its own subnet. Review the configuration, unless the server is intentionally confined to a single subnet." },
 
-  "conn.title":            { "th": "การเชื่อมต่อเครือข่าย", "en": "Network Connectivity" },
+  "conn.title":            { "th": "ทดสอบการติดต่อเครือข่าย/อินเทอร์เน็ต", "en": "Network / Internet Reachability Test" },
   "conn.summary.ok":       { "th": "ทดสอบการเชื่อมต่อ {0} ปลายทาง เชื่อมต่อได้ทั้งหมด", "en": "{0} target(s) tested. All reachable." },
   "conn.summary.issue":    { "th": "ทดสอบการเชื่อมต่อ {0} ปลายทาง ไม่สามารถเชื่อมต่อได้ {1} ปลายทาง", "en": "{0} target(s) tested. {1} unreachable." },
   "conn.summary.none":     { "th": "ไม่มีปลายทางสำหรับทดสอบการเชื่อมต่อ", "en": "No connectivity targets were available to test." },
@@ -269,7 +269,7 @@
   "conn.result.fail":      { "th": "เชื่อมต่อไม่ได้", "en": "Unreachable" },
   "conn.finding.fail":     { "th": "ไม่สามารถเชื่อมต่อไปยัง {0} ({1}) ได้ ควรตรวจสอบการตั้งค่าเครือข่าย อุปกรณ์ปลายทาง หรือกฎการกรองข้อมูล หมายเหตุ ปลายทางบางแห่งอาจตั้งค่าไม่ตอบสนองการทดสอบด้วย ping ตามนโยบายความมั่นคงปลอดภัย", "en": "Unable to reach {0} ({1}). Review network configuration, the target device, or filtering rules. Note that some targets may be configured not to respond to ping under security policy." },
 
-  "smbconn.title":            { "th": "ทดสอบการเชื่อมต่อ NAS / SMB", "en": "SMB / NAS Connectivity" },
+  "smbconn.title":            { "th": "ทดสอบการเข้าถึง NAS / ไฟล์แชร์", "en": "NAS / File Share Access Test" },
   "smbconn.summary.ok":       { "th": "ทดสอบ NAS/SMB {0} ปลายทาง เชื่อมต่อและเข้าถึงได้ทั้งหมด", "en": "{0} NAS/SMB target(s) tested. All reachable and accessible." },
   "smbconn.summary.issue":    { "th": "ทดสอบ NAS/SMB {0} ปลายทาง พบปัญหา {1} ปลายทาง", "en": "{0} NAS/SMB target(s) tested. {1} had a problem." },
   "smbconn.summary.none":     { "th": "ไม่มีปลายทาง NAS/SMB ที่กำหนดให้ทดสอบ ตั้งค่าได้ที่ Config\\settings.json หัวข้อ SmbConnectivity.Targets", "en": "No NAS/SMB targets are configured to test. Add them in Config\\settings.json under SmbConnectivity.Targets." },
@@ -285,7 +285,7 @@
   "smbconn.finding.port":     { "th": "ไม่สามารถเชื่อมต่อไปยัง {0} ({1}) ที่พอร์ต 445 ได้ ควรตรวจสอบว่าเครื่อง NAS เปิดอยู่ เข้าถึงได้ทางเครือข่าย และไม่มีไฟร์วอลล์ปิดกั้นพอร์ต SMB", "en": "Unable to reach {0} ({1}) on port 445. Check that the NAS is powered on, reachable on the network, and that no firewall is blocking the SMB port." },
   "smbconn.finding.share":    { "th": "เชื่อมต่อพอร์ต 445 ของ {0} ได้ แต่เข้าถึง share \"{1}\" ไม่ได้ ควรตรวจสอบสิทธิ์การเข้าถึง ชื่อ share หรือว่า share ถูกลบ/เปลี่ยนชื่อไปแล้ว", "en": "Port 445 on {0} is reachable, but the share \"{1}\" could not be accessed. Check permissions, the share name, or whether it was removed or renamed." },
 
-  "reboot.title":          { "th": "สถานะการรอเริ่มระบบใหม่", "en": "Pending Restart Status" },
+  "reboot.title":          { "th": "เครื่องรอรีสตาร์ทอยู่หรือไม่", "en": "Is a Restart Pending?" },
   "reboot.summary.ok":     { "th": "ไม่มีรายการที่รอการเริ่มระบบใหม่", "en": "No restart is pending." },
   "reboot.summary.issue":  { "th": "ระบบมีรายการที่รอการเริ่มระบบใหม่ {0} รายการ", "en": "The system has {0} pending restart indicator(s)." },
   "reboot.item.cbs":       { "th": "การติดตั้งส่วนประกอบระบบ", "en": "Component Servicing" },
@@ -316,7 +316,7 @@
   "ags.finding.machineUnknown": { "th": "อ่านสถานะของเครื่อง \"{0}\" ไม่ได้ ({1}) จึงยังสรุปไม่ได้ว่าเครื่องนี้ทำงานอยู่หรือไม่ ควรตรวจสอบด้วยตนเองหรือตรวจสอบสิทธิ์ของบัญชีที่ใช้เชื่อมต่อ", "en": "Could not read the state of machine \"{0}\" ({1}), so whether it is running is undetermined. Verify manually, or check the privileges of the connecting account." },
   "ags.finding.machineMaintenance": { "th": "เครื่อง \"{0}\" ถูกตั้งเป็นโหมดบำรุงรักษา จึงไม่รับภาระงานตามปกติ หากไม่ได้ตั้งใจ ควรนำออกจากโหมดบำรุงรักษา", "en": "Machine \"{0}\" is flagged as under maintenance and is not taking its normal share of load. If that was not intended, take it out of maintenance mode." },
 
-  "agssvc.title":          { "th": "บริการแผนที่บน ArcGIS Server", "en": "ArcGIS Server Services" },
+  "agssvc.title":          { "th": "สถานะบริการแผนที่ (ทำงาน/หยุด)", "en": "Map Service Status (running/stopped)" },
   "agssvc.summary.ok":     { "th": "ตรวจบริการ {0} รายการ ทำงานปกติ {1} รายการ และปิดไว้โดยตั้งใจ {2} รายการ", "en": "{0} service(s) assessed. {1} running, {2} intentionally stopped." },
   "agssvc.summary.issue":  { "th": "ตรวจบริการ {0} รายการ พบที่ควรทำงานแต่หยุดอยู่ {1} รายการ", "en": "{0} service(s) assessed. {1} should be running but are stopped." },
   "agssvc.summary.none":   { "th": "ไม่พบบริการบนไซต์นี้", "en": "No services were found on this site." },
@@ -340,7 +340,7 @@
   "ags.finding.noMachineAccess": { "th": "เชื่อมต่อไซต์ได้ แต่อ่านรายการเครื่องในไซต์ไม่ได้ ({0}) หากใช้บัญชีที่จำกัดสิทธิ์ ควรตรวจสอบว่าบัญชีมีสิทธิ์อ่านข้อมูลระบบเพียงพอ", "en": "Signed in successfully but could not list the site machines ({0}). If a restricted account is used, confirm it has enough privilege to read system resources." },
   "ags.finding.aboutError":     { "th": "อ่านข้อมูลฮาร์ดแวร์/ระบบปฏิบัติการของเครื่องในไซต์ไม่ได้ ({0}) แถวสถานะเครื่องด้านบนจึงไม่มีรายละเอียดฮาร์ดแวร์แนบไว้ ไม่กระทบผลสรุปสถานะ", "en": "Could not read hardware/OS details for the site's machines ({0}), so the machine rows above carry no hardware detail. This does not affect the status roll-up." },
 
-  "agsusage.title":            { "th": "รายงานการใช้งาน ArcGIS Server", "en": "ArcGIS Server Usage Report" },
+  "agsusage.title":            { "th": "รายงานการใช้งาน ArcGIS Server (จากรายงานของ Server)", "en": "ArcGIS Server Usage Report (from the server's own reports)" },
   "agsusage.summary.ok":       { "th": "อ่านรายงาน \"{0}\" ได้ปกติ ไม่มีคำขอที่หมดเวลา", "en": "Read report \"{0}\" successfully. No requests timed out." },
   "agsusage.summary.issue":    { "th": "รายงาน \"{0}\" พบคำขอที่หมดเวลา {1} รายการ", "en": "Report \"{0}\" shows {1} request(s) that timed out." },
   "agsusage.summary.none":     { "th": "ไซต์นี้ยังไม่มีรายงานการใช้งาน", "en": "This site has no usage report yet." },
@@ -389,7 +389,7 @@
   "agslog.finding.capped":  { "th": "ดึงบันทึกมาสูงสุด {0} รายการต่อระดับความรุนแรงเพื่อความเร็ว อาจมีมากกว่านี้จริงในไซต์ ตัวเลขที่แสดงจึงเป็นค่าอย่างน้อยที่สุด ไม่ใช่จำนวนที่ครบทั้งหมด", "en": "Fetched up to {0} entrie(s) per severity level for speed. The site may hold more; the figures shown are a lower bound, not an exhaustive count." },
   "agslog.summary.queryError": { "th": "อ่านบันทึกเหตุการณ์ของ ArcGIS Server ไม่ได้เลยในช่วง {0} วันที่ผ่านมา จึงยังสรุปไม่ได้ว่ามีปัญหาหรือไม่", "en": "Could not read ArcGIS Server logs at all for the last {0} day(s), so whether there is a problem is undetermined." },
 
-  "agsworkspace.title":         { "th": "Service Workspace ของบริการแผนที่", "en": "ArcGIS Server Service Workspaces" },
+  "agsworkspace.title":         { "th": "ฐานข้อมูล/โฟลเดอร์ที่บริการแผนที่ใช้งาน", "en": "Data Sources Used by Map Services" },
   "agsworkspace.summary.ok":    { "th": "ตรวจ workspace ของบริการ {0} รายการ อ่านได้ครบทุกรายการ", "en": "{0} service(s) checked. Workspace read successfully for all of them." },
   "agsworkspace.summary.issue": { "th": "ตรวจ workspace ของบริการ {0} รายการ อ่าน manifest ไม่ได้ {1} รายการ", "en": "{0} service(s) checked. Could not read the manifest for {1} of them." },
   "agsworkspace.summary.none":  { "th": "ไซต์นี้ไม่มีบริการให้ตรวจ workspace", "en": "This site has no services to check workspaces for." },
@@ -408,7 +408,7 @@
   "agsworkspace.finding.folderError": { "th": "อ่านรายการบริการในโฟลเดอร์ \"{0}\" ไม่ได้ ({1}) บริการในโฟลเดอร์นี้จึงไม่ถูกนับรวม", "en": "Could not read the service list in folder \"{0}\" ({1}). Services in this folder are not included." },
   "agsworkspace.finding.unknown": { "th": "อ่าน manifest ของบริการ \"{0}\" ไม่ได้ ({1}) จึงยังบอกไม่ได้ว่าบริการนี้ใช้ workspace ไหน", "en": "Could not read the manifest for service \"{0}\" ({1}). Which workspace it uses is undetermined." },
 
-  "agsreq.title":              { "th": "จำนวนคำขอรายบริการรายเดือน (จากไฟล์สถิติ)", "en": "Monthly Requests per Service (from statistics files)" },
+  "agsreq.title":              { "th": "จำนวนครั้งที่เรียกใช้แต่ละบริการ รายเดือน (จากไฟล์สถิติ)", "en": "Monthly Requests per Service (from statistics files)" },
   "agsreq.summary.ok":         { "th": "รวม {0} คำขอ จาก {1} บริการ ใน {2} เดือน ({3} ถึง {4})", "en": "{0} request(s) across {1} service(s) over {2} month(s) ({3} to {4})." },
   "agsreq.summary.nopath":     { "th": "หาที่เก็บไฟล์สถิติไม่ได้ ({0})", "en": "Could not locate the statistics folder ({0})." },
   "agsreq.summary.notlocal":   { "th": "ไม่พบโฟลเดอร์สถิติ \"{0}\" บนเครื่องนี้ หัวข้อนี้ต้องรันบนเครื่อง ArcGIS Server เอง", "en": "Statistics folder \"{0}\" was not found on this machine. This check must run on the ArcGIS Server machine itself." },
