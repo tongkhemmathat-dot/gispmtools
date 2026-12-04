@@ -969,6 +969,13 @@ SMBCONN -OpenReport` เหมือนเดิม ผลไปอยู่ใ�
 (ทดสอบตรง ๆ นอกเมนู) - path การพิมพ์ "Authentication FAILED" ในเมนูเองยังไม่เคยเห็นรันจริงเพราะเทสต์อัตโนมัติ
 ไปไม่ถึง ต้องลองที่ console จริงเพื่อยืนยันรอบแรกที่ใช้งาน
 
+### `v1.7.15` — GUI exe, แถบ ArcGIS Server ด้านบน, ฟอนต์ TH Sarabun
+
+- เพิ่ม `Gui\PMtoolsGui.cs` (WinForms, สร้างด้วย `Build-PMGui.ps1` ใช้ csc.exe ของ .NET Framework 4) ครอบ engine PowerShell เดิม
+- การเชื่อมต่อ ArcGIS Server เป็นแถบใหญ่ด้านบนของหน้าต่าง (`pBanner`) แสดงตลอด ไม่ผูกกับหัวข้อที่เลือก
+- รายงาน HTML (`Lib\Report.Html.ps1`) เปลี่ยนฟอนต์หลักเป็น "TH Sarabun New" และเพิ่มขนาดตัวอักษร +2px เพราะฟอนต์นี้เล็ก
+  (รายงาน Word ใช้ TH Sarabun New อยู่แล้ว) **ยังไม่ได้สร้างรายงานจริงมาดูหน้าตา**
+
 ### `v1.7.14` — เพิ่ม AGSREQ (คำขอรายบริการรายเดือนจากไฟล์สถิติ)
 
 พอร์ตจากสคริปต์ Python `requestlogreader\Total_Request_from_Stat_V5.py` (ยังเก็บไว้ใน repo เป็นต้นฉบับอ้างอิง

@@ -36,8 +36,8 @@ function Get-PMReportCss {
 body{
   margin:0; padding:28px 16px 64px;
   background:var(--bg); color:var(--ink);
-  font-family:"Sarabun","TH SarabunPSK","Leelawadee UI","Segoe UI",Tahoma,sans-serif;
-  font-size:15px; line-height:1.65;
+  font-family:"TH Sarabun New","TH SarabunPSK","Sarabun","Leelawadee UI","Segoe UI",Tahoma,sans-serif;
+  font-size:18px; line-height:1.55;
 }
 .sheet{max-width:1120px; margin:0 auto}
 
@@ -51,16 +51,16 @@ body{
   background:var(--navy); color:#fff;
   border-radius:10px 10px 0 0; padding:26px 30px 22px;
 }
-.masthead .org{font-size:15px; opacity:.9}
+.masthead .org{font-size:17px; opacity:.9}
 .masthead .org .en{color:rgba(255,255,255,.62)}
 .masthead h1{margin:12px 0 2px; font-size:26px; font-weight:700; letter-spacing:.2px}
-.masthead .sub{font-size:14px; color:rgba(255,255,255,.66); margin-bottom:0}
+.masthead .sub{font-size:16px; color:rgba(255,255,255,.66); margin-bottom:0}
 .metagrid{
   background:var(--paper); border:1px solid var(--line); border-top:none;
   border-radius:0 0 10px 10px; padding:18px 30px 20px; margin-bottom:24px;
   display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px 28px;
 }
-.metagrid .k{font-size:12px; color:var(--faint); text-transform:uppercase; letter-spacing:.6px}
+.metagrid .k{font-size:14px; color:var(--faint); text-transform:uppercase; letter-spacing:.6px}
 .metagrid .v{font-weight:600}
 .metagrid .v .en{font-weight:400}
 
@@ -70,7 +70,7 @@ section{
   padding:22px 26px 26px; margin-bottom:22px;
 }
 h2{
-  margin:0 0 18px; font-size:19px; font-weight:700;
+  margin:0 0 18px; font-size:21px; font-weight:700;
   padding-bottom:11px; border-bottom:2px solid var(--navy);
 }
 h2 .en{font-size:.68em; font-weight:400; color:var(--faint); display:block; line-height:1.3}
@@ -79,7 +79,7 @@ h2 .en{font-size:.68em; font-weight:400; color:var(--faint); display:block; line
 .tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px}
 .tile{border:1px solid var(--line); border-radius:8px; padding:14px 16px; border-left-width:5px}
 .tile .n{font-size:30px; font-weight:700; line-height:1.15}
-.tile .l{font-size:13px; color:var(--muted)}
+.tile .l{font-size:15px; color:var(--muted)}
 .tile .l .en{font-size:.85em; color:var(--faint)}
 .tile.t-OK{border-left-color:var(--ok-line);   background:var(--ok-bg)}
 .tile.t-OK .n{color:var(--ok-fg)}
@@ -95,20 +95,20 @@ h2 .en{font-size:.68em; font-weight:400; color:var(--faint); display:block; line
   border-left:4px solid var(--navy); background:var(--info-bg);
   padding:14px 18px; border-radius:0 8px 8px 0;
 }
-.verdict .th{font-size:16px}
-.verdict .en{font-size:13px; color:var(--muted); margin-top:5px}
+.verdict .th{font-size:18px}
+.verdict .en{font-size:15px; color:var(--muted); margin-top:5px}
 .notice{
   margin-top:14px; padding:11px 16px; border-radius:8px;
-  background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn-fg); font-size:14px;
+  background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn-fg); font-size:16px;
 }
 
 /* ---------- tables ---------- */
 .tablewrap{overflow-x:auto; -webkit-overflow-scrolling:touch}
-table{border-collapse:collapse; width:100%; font-size:14px}
+table{border-collapse:collapse; width:100%; font-size:16px}
 th,td{padding:9px 12px; border-bottom:1px solid var(--line-soft); text-align:left; vertical-align:top}
 thead th{
   background:#f7f9fb; border-bottom:2px solid var(--line);
-  font-size:13px; font-weight:700; white-space:nowrap;
+  font-size:15px; font-weight:700; white-space:nowrap;
 }
 thead th .en{font-size:.84em; font-weight:400; color:var(--faint); white-space:nowrap}
 td.num,th.num{text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
@@ -118,7 +118,7 @@ tbody tr:last-child td{border-bottom:none}
 tbody tr.r-WARN{background:var(--warn-bg)}
 tbody tr.r-CRIT{background:var(--crit-bg)}
 tbody tr.r-ERROR{background:var(--err-bg)}
-.empty{color:var(--faint); font-size:14px; padding:14px 2px}
+.empty{color:var(--faint); font-size:16px; padding:14px 2px}
 
 /* ---------- badges ---------- */
 .badge{
@@ -146,7 +146,7 @@ ol.reco li{
 }
 ol.reco li::before{
   content:counter(r); position:absolute; left:16px; top:13px;
-  font-weight:700; color:var(--faint); font-size:15px;
+  font-weight:700; color:var(--faint); font-size:17px;
 }
 ol.reco li.s-CRIT{border-left-color:var(--crit-line);  background:var(--crit-bg)}
 ol.reco li.s-WARN{border-left-color:var(--warn-line);  background:var(--warn-bg)}
@@ -161,16 +161,16 @@ ol.reco .body .en{font-size:.86em; color:var(--muted); margin-top:4px; display:b
   display:flex; flex-wrap:wrap; gap:10px; align-items:flex-start; justify-content:space-between;
   padding:14px 18px; background:#f7f9fb; border-bottom:1px solid var(--line);
 }
-.card .top h3{margin:0; font-size:16px; font-weight:700}
+.card .top h3{margin:0; font-size:18px; font-weight:700}
 .card .top h3 .en{font-size:.76em; font-weight:400; color:var(--faint); display:block; line-height:1.3}
-.card .note{padding:13px 18px; color:var(--muted); border-bottom:1px solid var(--line-soft); font-size:14px}
+.card .note{padding:13px 18px; color:var(--muted); border-bottom:1px solid var(--line-soft); font-size:16px}
 .card .note .en{font-size:.86em; color:var(--faint); display:block}
 .card .body{padding:4px 6px 6px}
 .anchor{scroll-margin-top:16px}
 
 /* ---------- charts ---------- */
 .chartbox{padding:16px 18px 4px}
-.legend{display:flex; flex-wrap:wrap; gap:18px; margin-bottom:12px; font-size:13px}
+.legend{display:flex; flex-wrap:wrap; gap:18px; margin-bottom:12px; font-size:15px}
 .legend .item{display:flex; align-items:center; gap:8px}
 .legend .sw{width:16px; height:3px; border-radius:2px; flex:none}
 .legend .en{color:var(--faint); font-size:.86em; margin-left:4px}
@@ -203,7 +203,7 @@ footer .en{display:block; margin-top:3px}
 .toolbar{max-width:1120px; margin:0 auto 14px; text-align:right}
 .btn{
   border:1px solid var(--line); background:var(--paper); color:var(--ink);
-  border-radius:7px; padding:8px 16px; font-size:14px; cursor:pointer;
+  border-radius:7px; padding:8px 16px; font-size:16px; cursor:pointer;
   font-family:inherit;
 }
 .btn:hover{background:#eef2f7}
