@@ -40,6 +40,12 @@
 `ArcGIS Server connection...`) และไม่รันรวมกับหัวข้อ Server ในรอบเดียวกัน
 รายละเอียดครบอยู่ใน [docs/CHECKS.md](docs/CHECKS.md#arcgis-server)
 
+### สรุปคำขอรายบริการรายเดือน (`AGSREQ`)
+
+วาง `.cmd` บนเครื่อง ArcGIS Server แล้วเลือกเมนูข้อ **[5]** (หรือสั่ง `-Only AGSREQ`) จะอ่านไฟล์สถิติ `.dat-u`
+ได้ตาราง Top N, กราฟคำขอรายวัน และไฟล์ `Summary_ArcGIS_Total_Requests_*.csv` (โครงสร้างเดียวกับเครื่องมือ Python เดิม)
+ถ้าหาโฟลเดอร์ไม่พบ จะถามให้พิมพ์ path เอง ไม่ต้องแก้ `settings.json`
+
 ---
 
 ## เริ่มใช้งาน
