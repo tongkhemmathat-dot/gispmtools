@@ -47,9 +47,9 @@ namespace PMtools
             { "statsHint", new[] { "ปล่อยว่างไว้ โปรแกรมจะหาโฟลเดอร์ให้เอง", "Leave blank and the tool will find it for you" } },
             { "sample", new[] { "เฝ้าดู CPU/หน่วยความจำก่อนตรวจ (นาที, 0 = ข้าม):", "Monitor CPU/memory first (minutes, 0 = skip):" } },
             { "browse",       new[] { "เลือก...", "Browse..." } },
-            { "connection", new[] { "บัญชีเข้า ArcGIS Server:", "ArcGIS Server sign-in:" } },
-            { "connNone", new[] { "(ยังไม่ได้ตั้งค่า - กด \"ตั้งค่า...\" ก่อน)", "(not set up - click \"Set up...\" first)" } },
-            { "connSet",      new[] { "ตั้งค่า...", "Set up..." } },
+            { "connection", new[] { "ArcGIS Server:", "ArcGIS Server:" } },
+            { "connNone", new[] { "✖ ยังไม่ได้ตั้งค่าการเชื่อมต่อ", "✖ Not connected yet" } },
+            { "connSet", new[] { "ตั้งค่าการเชื่อมต่อ ArcGIS Server...", "Connect to ArcGIS Server..." } },
             { "run", new[] { "▶ เริ่มตรวจ", "▶ Start check" } },
             { "cancel",       new[] { "ยกเลิก", "Cancel" } },
             { "openReport", new[] { "ดูรายงาน", "View report" } },
@@ -72,30 +72,38 @@ namespace PMtools
             { "resultCrit", new[] { "ผล: พบปัญหาร้ายแรง ควรแก้ไขโดยเร็ว - เปิดรายงาน", "Result: serious problems found, fix soon - open the report." } },
             { "resultFail", new[] { "ผล: ตรวจไม่สำเร็จ ดูข้อความในช่องความคืบหน้า", "Result: the check did not finish. See the Progress box." } },
             // connection dialog
-            { "c.title",      new[] { "การเชื่อมต่อ ArcGIS Server", "ArcGIS Server connection" } },
-            { "c.url",        new[] { "ที่อยู่ไซต์ (เช่น https://server:6443/arcgis):", "Site URL (e.g. https://server:6443/arcgis):" } },
+            { "c.title", new[] { "ตั้งค่าการเชื่อมต่อ ArcGIS Server", "Connect to ArcGIS Server" } },
+            { "c.url", new[] { "ที่อยู่ไซต์ ArcGIS Server:", "ArcGIS Server site address:" } },
             { "c.auth", new[] { "วิธีเข้าสู่ระบบ:", "How do you sign in?" } },
             { "c.authServer", new[] { "บัญชีของ ArcGIS Server โดยตรง", "A direct ArcGIS Server account" } },
             { "c.authPortal", new[] { "ผ่าน Portal for ArcGIS (กรณีเชื่อมกับ Portal)", "Through Portal for ArcGIS (if linked to a Portal)" } },
-            { "c.portal",     new[] { "ที่อยู่ Portal:", "Portal URL:" } },
-            { "c.user",       new[] { "ชื่อผู้ใช้ (ใช้บัญชีที่อ่านไซต์ได้อย่างเดียวก็พอ):", "Username (a read-only account is enough):" } },
-            { "c.pass",       new[] { "รหัสผ่าน:", "Password:" } },
+            { "c.portal", new[] { "ที่อยู่ Portal (เช่น https://gis.example.go.th/portal):", "Portal address (e.g. https://gis.example.org/portal):" } },
+            { "c.user", new[] { "ชื่อผู้ใช้:", "Username:" } },
+            { "c.pass", new[] { "รหัสผ่าน:", "Password:" } },
             { "c.test",       new[] { "ทดสอบ", "Test" } },
             { "c.save",       new[] { "บันทึก", "Save" } },
-            { "c.remove",     new[] { "ลบการเชื่อมต่อที่บันทึกไว้", "Remove saved connection" } },
+            { "c.remove", new[] { "ลบที่บันทึกไว้", "Remove saved" } },
             { "c.close",      new[] { "ปิด", "Close" } },
             { "c.needAll",    new[] { "กรอกที่อยู่ไซต์ ชื่อผู้ใช้ และรหัสผ่านให้ครบ", "Fill in the URL, username and password." } },
             { "c.needPortal", new[] { "กรอกที่อยู่ Portal", "Fill in the Portal URL." } },
-            { "c.testing",    new[] { "กำลังทดสอบ...", "Working..." } },
+            { "c.testing", new[] { "กำลังทดสอบการเชื่อมต่อ กรุณารอสักครู่...", "Testing the connection, please wait..." } },
             { "c.saved", new[] { "บันทึกแล้ว (เข้ารหัสไว้ ใช้ได้เฉพาะบัญชี Windows นี้)", "Saved (encrypted; works only for this Windows account)." } },
             { "c.removed",    new[] { "ลบแล้ว", "Removed." } },
-            { "c.ok",         new[] { "เชื่อมต่อสำเร็จ", "Connected" } },
+            { "c.ok", new[] { "เชื่อมต่อสำเร็จ", "Connection works" } },
             { "preset.desc.server", new[] { "ตรวจดิสก์ CPU/RAM บริการ อัปเดต ไวรัส ฯลฯ ของเครื่องนี้", "Checks this machine: disks, CPU/RAM, services, updates, antivirus and more." } },
             { "preset.desc.arcgis", new[] { "ตรวจ ArcGIS Server ครบทุกด้าน ยกเว้นสถิติรายเดือน", "Checks ArcGIS Server end to end, except the monthly statistics." } },
             { "preset.desc.dataconn", new[] { "ดูว่าบริการแผนที่ทำงานอยู่ และต่อฐานข้อมูลได้", "Shows whether map services are running and can reach their databases." } },
             { "preset.desc.requests", new[] { "สรุปจำนวนครั้งที่แต่ละบริการถูกเรียกใช้ในแต่ละเดือน จากไฟล์สถิติ .dat-u ที่ ArcGIS Server เก็บไว้ในเครื่อง Server", "Monthly count of how often each service was called, read from the .dat-u usage files ArcGIS Server keeps on disk." } },
             { "preset.desc.custom", new[] { "ติ๊กหัวข้อเองได้ทางขวา (Server กับ ArcGIS ปนกันไม่ได้)", "Tick the items you want on the right (Server and ArcGIS cannot be mixed)." } },
-            { "c.fail",       new[] { "ไม่สำเร็จ: ", "Failed: " } },
+            { "connEdit", new[] { "แก้ไขการเชื่อมต่อ...", "Change connection..." } },
+            { "connOk", new[] { "✔ เชื่อมต่อไว้แล้ว: ", "✔ Connected: " } },
+            { "c.intro", new[] { "กรอกที่อยู่ไซต์และบัญชีที่ใช้เข้า ArcGIS Server (บัญชีที่อ่านข้อมูลได้อย่างเดียวก็พอ) รหัสผ่านจะถูกเข้ารหัสเก็บไว้ในเครื่องนี้เท่านั้น", "Enter the site address and an account that can sign in to ArcGIS Server (a read-only account is enough). The password is stored encrypted on this machine only." } },
+            { "c.urlHint", new[] { "ตัวอย่าง: https://gis.example.go.th:6443/arcgis  (ที่อยู่เดียวกับที่ใช้เปิดหน้า ArcGIS Server Manager)", "Example: https://gis.example.org:6443/arcgis  (the same address you use for ArcGIS Server Manager)" } },
+            { "c.showPass", new[] { "แสดงรหัสผ่าน", "Show password" } },
+            { "c.portalCheck", new[] { "ไซต์นี้เชื่อมกับ Portal for ArcGIS (ถ้าไม่แน่ใจ ไม่ต้องติ๊ก)", "This site is linked to Portal for ArcGIS (leave unticked if unsure)" } },
+            { "c.testSave", new[] { "ทดสอบและบันทึก", "Test and save" } },
+            { "c.testOnly", new[] { "ทดสอบอย่างเดียว", "Test only" } },
+            { "c.fail", new[] { "ไม่สำเร็จ: ", "Failed: " } },
         };
 
         public static string T(string key)
@@ -323,56 +331,63 @@ namespace PMtools
     {
         EngineInfo eng;
         TextBox url, portal, user, pass;
-        ComboBox auth;
-        Label status;
-        Button bTest, bSave, bRemove, bClose;
-        Label lUrl, lAuth, lPortal, lUser, lPass;
+        CheckBox chkPortal, chkShow;
+        Label status, lIntro, lUrl, lUrlHint, lUser, lPass, lPortal;
+        Button bSaveTest, bTest, bRemove, bClose;
 
         public ConnForm(EngineInfo e, Dictionary<string, object> existing)
         {
             eng = e;
             Font = new Font("Segoe UI", 9f);
-            Width = 560; Height = 420;
+            ClientSize = new Size(600, 440);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false; MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
 
-            lUrl = new Label(); lUrl.Left = 16; lUrl.Top = 14; lUrl.Width = 510;
-            url = new TextBox(); url.Left = 16; url.Top = 34; url.Width = 510;
-            lAuth = new Label(); lAuth.Left = 16; lAuth.Top = 66; lAuth.Width = 510;
-            auth = new ComboBox(); auth.Left = 16; auth.Top = 86; auth.Width = 510; auth.DropDownStyle = ComboBoxStyle.DropDownList;
-            lPortal = new Label(); lPortal.Left = 16; lPortal.Top = 118; lPortal.Width = 510;
-            portal = new TextBox(); portal.Left = 16; portal.Top = 138; portal.Width = 510;
-            lUser = new Label(); lUser.Left = 16; lUser.Top = 170; lUser.Width = 510;
-            user = new TextBox(); user.Left = 16; user.Top = 190; user.Width = 510;
-            lPass = new Label(); lPass.Left = 16; lPass.Top = 222; lPass.Width = 510;
-            pass = new TextBox(); pass.Left = 16; pass.Top = 242; pass.Width = 510; pass.UseSystemPasswordChar = true;
+            lIntro = new Label(); lIntro.Left = 16; lIntro.Top = 12; lIntro.Width = 568; lIntro.Height = 44; lIntro.ForeColor = Color.DimGray;
 
-            bTest = new Button(); bTest.Left = 16; bTest.Top = 280; bTest.Width = 90;
-            bSave = new Button(); bSave.Left = 112; bSave.Top = 280; bSave.Width = 90;
-            bRemove = new Button(); bRemove.Left = 208; bRemove.Top = 280; bRemove.Width = 200;
-            bClose = new Button(); bClose.Left = 436; bClose.Top = 280; bClose.Width = 90;
-            status = new Label(); status.Left = 16; status.Top = 316; status.Width = 510; status.Height = 60;
+            lUrl = Lbl(16, 64); url = Box(16, 84, 568);
+            lUrlHint = new Label(); lUrlHint.Left = 16; lUrlHint.Top = 110; lUrlHint.Width = 568; lUrlHint.Height = 18; lUrlHint.ForeColor = Color.Gray;
+            lUser = Lbl(16, 138); user = Box(16, 158, 568);
+            lPass = Lbl(16, 192); pass = Box(16, 212, 440); pass.UseSystemPasswordChar = true;
+            chkShow = new CheckBox(); chkShow.Left = 468; chkShow.Top = 212; chkShow.Width = 120; chkShow.Height = 24;
+            chkShow.CheckedChanged += delegate { pass.UseSystemPasswordChar = !chkShow.Checked; };
 
-            Controls.AddRange(new Control[] { lUrl, url, lAuth, auth, lPortal, portal, lUser, user, lPass, pass, bTest, bSave, bRemove, bClose, status });
+            chkPortal = new CheckBox(); chkPortal.Left = 16; chkPortal.Top = 248; chkPortal.Width = 568; chkPortal.Height = 24;
+            lPortal = Lbl(16, 276); portal = Box(16, 296, 568);
+            chkPortal.CheckedChanged += delegate { LayoutRows(); };
+
+            bSaveTest = new Button(); bSaveTest.Width = 190; bSaveTest.Height = 36;
+            bSaveTest.BackColor = Color.SeaGreen; bSaveTest.ForeColor = Color.White; bSaveTest.FlatStyle = FlatStyle.Flat;
+            bSaveTest.FlatAppearance.BorderSize = 0; bSaveTest.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
+            bTest = new Button(); bTest.Width = 130; bTest.Height = 36;
+            bRemove = new Button(); bRemove.Width = 120; bRemove.Height = 36;
+            bClose = new Button(); bClose.Width = 80; bClose.Height = 36;
+            status = new Label(); status.Left = 16; status.Width = 568; status.Height = 64;
+            status.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+
+            Controls.AddRange(new Control[] { lIntro, lUrl, url, lUrlHint, lUser, user, lPass, pass, chkShow, chkPortal, lPortal, portal, bSaveTest, bTest, bRemove, bClose, status });
 
             if (existing != null)
             {
                 url.Text = Str(existing, "Url");
                 user.Text = Str(existing, "Username");
                 portal.Text = Str(existing, "PortalUrl");
+                chkPortal.Checked = Str(existing, "AuthMode") == "Portal";
             }
 
             ApplyText();
-            auth.SelectedIndex = (existing != null && Str(existing, "AuthMode") == "Portal") ? 1 : 0;
-            auth.SelectedIndexChanged += delegate { portal.Enabled = lPortal.Enabled = auth.SelectedIndex == 1; };
-            portal.Enabled = lPortal.Enabled = auth.SelectedIndex == 1;
+            LayoutRows();
 
-            bTest.Click += delegate { Do("Test"); };
-            bSave.Click += delegate { Do("Save"); };
+            bSaveTest.Click += delegate { Do(true); };
+            bTest.Click += delegate { Do(false); };
             bRemove.Click += delegate { Remove(); };
             bClose.Click += delegate { Close(); };
+            AcceptButton = bSaveTest;
         }
+
+        static Label Lbl(int x, int y) { Label l = new Label(); l.Left = x; l.Top = y; l.Width = 568; l.Height = 20; return l; }
+        static TextBox Box(int x, int y, int w) { TextBox t = new TextBox(); t.Left = x; t.Top = y; t.Width = w; return t; }
 
         static string Str(Dictionary<string, object> d, string k)
         {
@@ -384,26 +399,38 @@ namespace PMtools
         void ApplyText()
         {
             Text = Tx.T("c.title");
-            lUrl.Text = Tx.T("c.url"); lAuth.Text = Tx.T("c.auth"); lPortal.Text = Tx.T("c.portal");
-            lUser.Text = Tx.T("c.user"); lPass.Text = Tx.T("c.pass");
-            int sel = auth.SelectedIndex;
-            auth.Items.Clear();
-            auth.Items.Add(Tx.T("c.authServer"));
-            auth.Items.Add(Tx.T("c.authPortal"));
-            auth.SelectedIndex = sel < 0 ? 0 : sel;
-            bTest.Text = Tx.T("c.test"); bSave.Text = Tx.T("c.save");
+            lIntro.Text = Tx.T("c.intro");
+            lUrl.Text = Tx.T("c.url"); lUrlHint.Text = Tx.T("c.urlHint");
+            lUser.Text = Tx.T("c.user"); lPass.Text = Tx.T("c.pass"); chkShow.Text = Tx.T("c.showPass");
+            chkPortal.Text = Tx.T("c.portalCheck"); lPortal.Text = Tx.T("c.portal");
+            bSaveTest.Text = Tx.T("c.testSave"); bTest.Text = Tx.T("c.testOnly");
             bRemove.Text = Tx.T("c.remove"); bClose.Text = Tx.T("c.close");
         }
 
-        void Do(string action)
+        // The Portal address only matters for federated sites, so it is shown
+        // (and the form grows) only when the box is ticked.
+        void LayoutRows()
         {
-            bool portalMode = auth.SelectedIndex == 1;
-            if (url.Text.Trim().Length == 0 || user.Text.Trim().Length == 0 || pass.Text.Length == 0)
-            { status.ForeColor = Color.Firebrick; status.Text = Tx.T("c.needAll"); return; }
-            if (portalMode && portal.Text.Trim().Length == 0)
-            { status.ForeColor = Color.Firebrick; status.Text = Tx.T("c.needPortal"); return; }
+            bool p = chkPortal.Checked;
+            lPortal.Visible = portal.Visible = p;
+            int y = p ? 336 : 284;
+            bSaveTest.SetBounds(16, y, 190, 36);
+            bTest.SetBounds(212, y, 130, 36);
+            bRemove.SetBounds(348, y, 150, 36);
+            bClose.SetBounds(504, y, 80, 36);
+            status.Top = y + 48;
+            ClientSize = new Size(600, y + 48 + 70);
+        }
 
-            status.ForeColor = Color.DimGray; status.Text = Tx.T("c.testing");
+        void Do(bool saveToo)
+        {
+            bool portalMode = chkPortal.Checked;
+            if (url.Text.Trim().Length == 0 || user.Text.Trim().Length == 0 || pass.Text.Length == 0)
+            { Show(Color.Firebrick, "✖ " + Tx.T("c.needAll")); return; }
+            if (portalMode && portal.Text.Trim().Length == 0)
+            { Show(Color.Firebrick, "✖ " + Tx.T("c.needPortal")); return; }
+
+            Show(Color.DimGray, Tx.T("c.testing"));
             Cursor = Cursors.WaitCursor;
             SetButtons(false);
 
@@ -413,35 +440,42 @@ namespace PMtools
             Dictionary<string, string> env = new Dictionary<string, string>();
             env["PM_GUI_PASS"] = pass.Text;
 
-            Dictionary<string, object> r = Engine.RunHelper(eng, action, args, env);
-            Cursor = Cursors.Default;
-            SetButtons(true);
-
+            Dictionary<string, object> r = Engine.RunHelper(eng, "Test", args, env);
             bool ok = r.ContainsKey("Success") && r["Success"] is bool && (bool)r["Success"];
-            if (action == "Save")
+            string extra = "";
+            if (ok && Str(r, "Version").Length > 0) extra = " (ArcGIS Server " + Str(r, "Version") + ")";
+
+            if (!ok)
             {
-                status.ForeColor = ok ? Color.SeaGreen : Color.Firebrick;
-                status.Text = ok ? Tx.T("c.saved") : Tx.T("c.fail") + Str(r, "Message");
+                Cursor = Cursors.Default; SetButtons(true);
+                Show(Color.Firebrick, "✖ " + Tx.T("c.fail") + Str(r, "Message"));
+                return;
             }
-            else
+            if (!saveToo)
             {
-                string extra = "";
-                if (ok && Str(r, "Version").Length > 0) extra = " (ArcGIS Server " + Str(r, "Version") + ")";
-                status.ForeColor = ok ? Color.SeaGreen : Color.Firebrick;
-                status.Text = ok ? Tx.T("c.ok") + extra + ". " + Str(r, "Message") : Tx.T("c.fail") + Str(r, "Message");
+                Cursor = Cursors.Default; SetButtons(true);
+                Show(Color.SeaGreen, "✔ " + Tx.T("c.ok") + extra);
+                return;
             }
+
+            Dictionary<string, object> s = Engine.RunHelper(eng, "Save", args, env);
+            Cursor = Cursors.Default; SetButtons(true);
+            bool saved = s.ContainsKey("Success") && s["Success"] is bool && (bool)s["Success"];
+            if (saved) Show(Color.SeaGreen, "✔ " + Tx.T("c.ok") + extra + "\n" + Tx.T("c.saved"));
+            else Show(Color.Firebrick, "✖ " + Tx.T("c.fail") + Str(s, "Message"));
         }
+
+        void Show(Color c, string text) { status.ForeColor = c; status.Text = text; }
 
         void Remove()
         {
             Cursor = Cursors.WaitCursor;
             Engine.RunHelper(eng, "Clear", "", null);
             Cursor = Cursors.Default;
-            status.ForeColor = Color.DimGray;
-            status.Text = Tx.T("c.removed");
+            Show(Color.DimGray, Tx.T("c.removed"));
         }
 
-        void SetButtons(bool on) { bTest.Enabled = bSave.Enabled = bRemove.Enabled = bClose.Enabled = on; }
+        void SetButtons(bool on) { bSaveTest.Enabled = bTest.Enabled = bRemove.Enabled = bClose.Enabled = on; }
     }
 
     // ------------------------------------------------------------------
@@ -469,7 +503,7 @@ namespace PMtools
         TextBox log;
 
         // Test hooks (command line): --shot <png> --autorun <server|req> --stats <dir> --out <dir>
-        public string ShotPath, AutoRun, AutoStats, AutoOut, PresetArg, LangArg;
+        public string ShotPath, AutoRun, AutoStats, AutoOut, PresetArg, LangArg, DialogArg;
 
         Process proc;
         bool cancelled;
@@ -531,8 +565,8 @@ namespace PMtools
             nudSample = new NumericUpDown(); nudSample.Left = 440; nudSample.Top = 358; nudSample.Width = 70; nudSample.Minimum = 0; nudSample.Maximum = 1440;
 
             lConn = new Label(); lConn.Left = 16; lConn.Top = 392; lConn.Width = 220; lConn.Height = 22; lConn.TextAlign = ContentAlignment.MiddleLeft;
-            lConnVal = new Label(); lConnVal.Left = 240; lConnVal.Top = 392; lConnVal.Width = 600; lConnVal.Height = 22; lConnVal.TextAlign = ContentAlignment.MiddleLeft; lConnVal.ForeColor = Color.DimGray;
-            bConn = new Button(); bConn.Left = 862; bConn.Top = 390; bConn.Width = 84;
+            lConnVal = new Label(); lConnVal.Left = 240; lConnVal.Top = 392; lConnVal.Width = 480; lConnVal.Height = 22; lConnVal.TextAlign = ContentAlignment.MiddleLeft; lConnVal.ForeColor = Color.DimGray;
+            bConn = new Button(); bConn.Left = 726; bConn.Top = 390; bConn.Width = 220; bConn.Height = 28; bConn.FlatStyle = FlatStyle.Flat; bConn.FlatAppearance.BorderColor = Color.Gray;
             bConn.Click += delegate { OpenConnection(); };
 
             Controls.AddRange(new Control[] { lOut, tbOut, bOutBrowse, lStats, lStatsHint, tbStats, bStatsBrowse, lSample, nudSample, lConn, lConnVal, bConn });
@@ -597,7 +631,7 @@ namespace PMtools
             lChecks.Text = Tx.T("checks");
             lOut.Text = Tx.T("outFolder"); lStats.Text = Tx.T("statsFolder"); lStatsHint.Text = Tx.T("statsHint");
             lSample.Text = Tx.T("sample"); lConn.Text = Tx.T("connection");
-            bOutBrowse.Text = Tx.T("browse"); bStatsBrowse.Text = Tx.T("browse"); bConn.Text = Tx.T("connSet");
+            bOutBrowse.Text = Tx.T("browse"); bStatsBrowse.Text = Tx.T("browse"); RefreshConnLabel();
             bRun.Text = Tx.T("run"); bCancel.Text = Tx.T("cancel"); bReport.Text = Tx.T("openReport");
             bFolder.Text = Tx.T("openFolder"); bCsv.Text = Tx.T("openCsv"); bConfig.Text = Tx.T("openConfig");
             lLog.Text = Tx.T("log");
@@ -636,7 +670,7 @@ namespace PMtools
             if (trend) { lSample.Top = y; nudSample.Top = y - 1; y += 32; }
 
             lConn.Visible = lConnVal.Visible = bConn.Visible = conn;
-            if (conn) { lConn.Top = y; lConnVal.Top = y; bConn.Top = y - 2; y += 32; }
+            if (conn) { lConn.Top = y; lConnVal.Top = y; bConn.Top = y - 3; y += 34; }
 
             y += 6;
             bRun.SetBounds(16, y, 150, 40);
@@ -712,6 +746,21 @@ namespace PMtools
                 if (LangArg == "en") cbLang.SelectedIndex = 1;
                 Application.DoEvents();
                 Refresh(); Application.DoEvents();
+                if (DialogArg == "conn")
+                {
+                    Dictionary<string, object> sample = DialogArg == "conn" && Environment.GetEnvironmentVariable("PM_SHOT_EMPTY") == "1" ? null : connection;
+                    using (ConnForm f = new ConnForm(eng, sample))
+                    {
+                        f.Show(this); f.Refresh(); Application.DoEvents();
+                        using (Bitmap bmp = new Bitmap(f.Width, f.Height))
+                        {
+                            f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height));
+                            bmp.Save(ShotPath);
+                        }
+                    }
+                    Close();
+                    return;
+                }
                 Snapshot(); Close();
             }
         }
@@ -845,13 +894,21 @@ namespace PMtools
         // ---- connection ------------------------------------------------
         void RefreshConnLabel()
         {
-            if (connection == null) { lConnVal.Text = Tx.T("connNone"); return; }
+            if (connection == null)
+            {
+                lConnVal.Text = Tx.T("connNone"); lConnVal.ForeColor = Color.Firebrick;
+                bConn.Text = Tx.T("connSet");
+                bConn.BackColor = Color.DarkOrange; bConn.ForeColor = Color.White;
+                return;
+            }
             object u, n;
             connection.TryGetValue("Url", out u);
             connection.TryGetValue("Username", out n);
-            lConnVal.Text = (u == null ? "" : u.ToString()) + "  (" + (n == null ? "" : n.ToString()) + ")";
+            lConnVal.Text = Tx.T("connOk") + (u == null ? "" : u.ToString()) + "  (" + (n == null ? "" : n.ToString()) + ")";
+            lConnVal.ForeColor = Color.SeaGreen;
+            bConn.Text = Tx.T("connEdit");
+            bConn.BackColor = SystemColors.Control; bConn.ForeColor = SystemColors.ControlText;
         }
-
         void OpenConnection()
         {
             using (ConnForm f = new ConnForm(eng, connection))
@@ -1081,6 +1138,7 @@ namespace PMtools
                 else if (a[i] == "--out") f.AutoOut = a[i + 1];
                 else if (a[i] == "--preset") f.PresetArg = a[i + 1];
                 else if (a[i] == "--lang") f.LangArg = a[i + 1];
+                else if (a[i] == "--dialog") f.DialogArg = a[i + 1];
             }
             Application.Run(f);
         }
