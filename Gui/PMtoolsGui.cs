@@ -1,0 +1,972 @@
+// PMtools GUI - a thin WinForms front end for the PMtools PowerShell engine.
+//
+// Built with the C# compiler that ships inside Windows (.NET Framework 4,
+// csc.exe), so it is C# 5: no string interpolation, no ?. operator. The
+// engine (Lib\, Checks\, Config\) is embedded as a zip resource, unpacked
+// once under %LOCALAPPDATA%\PMtools and driven through powershell.exe. No
+// check logic lives in this file.
+//
+// Compile with /codepage:65001 - this file contains Thai text.
+
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.IO.Compression;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+
+namespace PMtools
+{
+    // ------------------------------------------------------------------
+    // Text. Index 0 = Thai, 1 = English.
+    // ------------------------------------------------------------------
+    static class Tx
+    {
+        public static int Lang = 0;
+
+        static readonly Dictionary<string, string[]> D = new Dictionary<string, string[]>
+        {
+            { "title",        new[] { "PMtools - ตรวจสอบเพื่อบำรุงรักษาเชิงป้องกัน", "PMtools - Preventive Maintenance" } },
+            { "language",     new[] { "ภาษา", "Language" } },
+            { "what",         new[] { "ต้องการตรวจอะไร", "What do you want to check?" } },
+            { "preset.server",   new[] { "Server - ตรวจเครื่องตามปกติ", "Server - regular maintenance checks" } },
+            { "preset.arcgis",   new[] { "ArcGIS Server - ไซต์ บริการ รายงานการใช้งาน", "ArcGIS Server - site, services, usage" } },
+            { "preset.dataconn", new[] { "ArcGIS Server - บริการและการเชื่อมต่อฐานข้อมูล", "ArcGIS Server - services & databases" } },
+            { "preset.requests", new[] { "ArcGIS Server - คำขอรายบริการรายเดือน (ไฟล์สถิติ)", "ArcGIS Server - monthly requests (statistics files)" } },
+            { "preset.custom",   new[] { "เลือกเอง (ติ๊กรายการทางขวา)", "Custom (tick the list on the right)" } },
+            { "checks",       new[] { "หัวข้อที่ตรวจ", "Checks" } },
+            { "outFolder",    new[] { "โฟลเดอร์เก็บรายงาน:", "Report folder:" } },
+            { "statsFolder",  new[] { "โฟลเดอร์ไฟล์สถิติ (.dat-u):", "Statistics folder (.dat-u):" } },
+            { "statsHint",    new[] { "เว้นว่าง = หาให้อัตโนมัติจากค่าของ ArcGIS Server", "Blank = find it automatically from the ArcGIS Server configuration" } },
+            { "sample",       new[] { "เก็บกราฟ CPU/หน่วยความจำก่อน (นาที, 0 = ไม่เก็บ):", "Sample CPU/memory first (minutes, 0 = none):" } },
+            { "browse",       new[] { "เลือก...", "Browse..." } },
+            { "connection",   new[] { "การเชื่อมต่อ ArcGIS Server:", "ArcGIS Server connection:" } },
+            { "connNone",     new[] { "(ยังไม่ได้ตั้งค่า)", "(not configured)" } },
+            { "connSet",      new[] { "ตั้งค่า...", "Set up..." } },
+            { "run",          new[] { "เริ่มตรวจ", "Run" } },
+            { "cancel",       new[] { "ยกเลิก", "Cancel" } },
+            { "openReport",   new[] { "เปิดรายงาน", "Open report" } },
+            { "openFolder",   new[] { "เปิดโฟลเดอร์รายงาน", "Open report folder" } },
+            { "openCsv",      new[] { "เปิดไฟล์ CSV", "Open CSV" } },
+            { "openConfig",   new[] { "เปิดโฟลเดอร์ตั้งค่า", "Open settings folder" } },
+            { "log",          new[] { "บันทึกการทำงาน", "Log" } },
+            { "loading",      new[] { "กำลังโหลดรายการตรวจ...", "Loading the list of checks..." } },
+            { "loadFailed",   new[] { "โหลดรายการตรวจไม่สำเร็จ: ", "Could not load the list of checks: " } },
+            { "noneSelected", new[] { "ยังไม่ได้เลือกหัวข้อที่จะตรวจ", "Select at least one check." } },
+            { "mixed",        new[] { "ไม่สามารถตรวจหัวข้อ Server และ ArcGIS ในรอบเดียวกันได้ กรุณาเลือกอย่างใดอย่างหนึ่ง", "Server and ArcGIS checks cannot be run together. Pick one side." } },
+            { "needConn",     new[] { "หัวข้อ ArcGIS ต้องตั้งค่าการเชื่อมต่อก่อน ต้องการตั้งค่าตอนนี้ไหม", "The ArcGIS checks need a connection first. Set it up now?" } },
+            { "running",      new[] { "กำลังตรวจ...", "Running..." } },
+            { "finished",     new[] { "เสร็จสิ้น", "Finished" } },
+            { "cancelled",    new[] { "ยกเลิกแล้ว", "Cancelled" } },
+            { "failedStart",  new[] { "เริ่มโปรแกรมตรวจไม่สำเร็จ: ", "Could not start the engine: " } },
+            { "notAdmin",     new[] { "หมายเหตุ: ไม่ได้รันด้วยสิทธิ์ผู้ดูแลระบบ บางหัวข้ออาจได้ข้อมูลไม่ครบ", "Note: not running as Administrator - some checks may be incomplete." } },
+            { "resultOk",     new[] { "ผล: ไม่มีรายการที่ต้องดำเนินการ", "Result: no action items." } },
+            { "resultWarn",   new[] { "ผล: มีรายการที่ควรเฝ้าระวัง ดูในรายงาน", "Result: items to monitor - see the report." } },
+            { "resultCrit",   new[] { "ผล: พบรายการวิกฤต ดูในรายงาน", "Result: critical items found - see the report." } },
+            { "resultFail",   new[] { "ผล: โปรแกรมทำงานไม่จบ ดูข้อความด้านบน", "Result: the tool did not finish. See the messages above." } },
+            // connection dialog
+            { "c.title",      new[] { "การเชื่อมต่อ ArcGIS Server", "ArcGIS Server connection" } },
+            { "c.url",        new[] { "ที่อยู่ไซต์ (เช่น https://server:6443/arcgis):", "Site URL (e.g. https://server:6443/arcgis):" } },
+            { "c.auth",       new[] { "การยืนยันตัวตน:", "Sign-in mode:" } },
+            { "c.authServer", new[] { "บัญชีของ ArcGIS Server เอง", "ArcGIS Server's own account" } },
+            { "c.authPortal", new[] { "ผ่าน Portal for ArcGIS (federated)", "Through Portal for ArcGIS (federated)" } },
+            { "c.portal",     new[] { "ที่อยู่ Portal:", "Portal URL:" } },
+            { "c.user",       new[] { "ชื่อผู้ใช้ (ใช้บัญชีที่อ่านไซต์ได้อย่างเดียวก็พอ):", "Username (a read-only account is enough):" } },
+            { "c.pass",       new[] { "รหัสผ่าน:", "Password:" } },
+            { "c.test",       new[] { "ทดสอบ", "Test" } },
+            { "c.save",       new[] { "บันทึก", "Save" } },
+            { "c.remove",     new[] { "ลบการเชื่อมต่อที่บันทึกไว้", "Remove saved connection" } },
+            { "c.close",      new[] { "ปิด", "Close" } },
+            { "c.needAll",    new[] { "กรอกที่อยู่ไซต์ ชื่อผู้ใช้ และรหัสผ่านให้ครบ", "Fill in the URL, username and password." } },
+            { "c.needPortal", new[] { "กรอกที่อยู่ Portal", "Fill in the Portal URL." } },
+            { "c.testing",    new[] { "กำลังทดสอบ...", "Working..." } },
+            { "c.saved",      new[] { "บันทึกแล้ว (เข้ารหัสด้วย DPAPI ผูกกับบัญชี Windows นี้)", "Saved (encrypted with DPAPI, tied to this Windows account)." } },
+            { "c.removed",    new[] { "ลบแล้ว", "Removed." } },
+            { "c.ok",         new[] { "เชื่อมต่อสำเร็จ", "Connected" } },
+            { "c.fail",       new[] { "ไม่สำเร็จ: ", "Failed: " } },
+        };
+
+        public static string T(string key)
+        {
+            string[] v;
+            if (!D.TryGetValue(key, out v)) return "[" + key + "]";
+            return v[Lang];
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Engine: unpack the embedded payload and run PowerShell against it.
+    // ------------------------------------------------------------------
+    class EngineInfo
+    {
+        public string EngineDir;
+        public string ConfigDir;
+        public string BaseDir;
+    }
+
+    static class Engine
+    {
+        public static EngineInfo Prepare()
+        {
+            string local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+            if (string.IsNullOrEmpty(local)) local = Environment.GetEnvironmentVariable("APPDATA");
+            if (string.IsNullOrEmpty(local)) local = Path.GetTempPath();
+            string baseDir = Path.Combine(local, "PMtools");
+            Directory.CreateDirectory(baseDir);
+
+            Assembly asm = Assembly.GetExecutingAssembly();
+            byte[] zip;
+            using (Stream s = asm.GetManifestResourceStream("payload.zip"))
+            using (MemoryStream ms = new MemoryStream())
+            {
+                s.CopyTo(ms);
+                zip = ms.ToArray();
+            }
+
+            string hash;
+            using (MD5 md5 = MD5.Create())
+            {
+                hash = BitConverter.ToString(md5.ComputeHash(zip)).Replace("-", "").Substring(0, 10).ToLowerInvariant();
+            }
+
+            string engineDir = Path.Combine(baseDir, "engine-" + hash);
+            if (!File.Exists(Path.Combine(engineDir, "Start-PMCheck.ps1")))
+            {
+                string tmp = engineDir + ".tmp";
+                if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+                Directory.CreateDirectory(tmp);
+                string zipPath = Path.Combine(baseDir, "_payload-" + hash + ".zip");
+                File.WriteAllBytes(zipPath, zip);
+                ZipFile.ExtractToDirectory(zipPath, tmp);
+                File.Delete(zipPath);
+                if (Directory.Exists(engineDir)) Directory.Delete(engineDir, true);
+                Directory.Move(tmp, engineDir);
+
+                // Older unpacked engines are no longer needed.
+                foreach (string d in Directory.GetDirectories(baseDir, "engine-*"))
+                {
+                    if (!string.Equals(d, engineDir, StringComparison.OrdinalIgnoreCase))
+                    {
+                        try { Directory.Delete(d, true); } catch { }
+                    }
+                }
+            }
+
+            // Settings live outside the engine folder so edits survive. When the
+            // bundled version changes the old settings.json is kept as a backup
+            // and the new defaults are written (new check ids, new options).
+            string cfg = Path.Combine(baseDir, "Config");
+            Directory.CreateDirectory(cfg);
+            string marker = Path.Combine(cfg, "engine.hash");
+            string seen = File.Exists(marker) ? File.ReadAllText(marker).Trim() : "";
+            if (seen != hash || !File.Exists(Path.Combine(cfg, "settings.json")))
+            {
+                string settings = Path.Combine(cfg, "settings.json");
+                if (File.Exists(settings))
+                {
+                    File.Copy(settings, settings + ".bak-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), true);
+                }
+                foreach (string f in Directory.GetFiles(Path.Combine(engineDir, "Config"), "*.json"))
+                {
+                    File.Copy(f, Path.Combine(cfg, Path.GetFileName(f)), true);
+                }
+                File.WriteAllText(marker, hash);
+            }
+
+            EngineInfo e = new EngineInfo();
+            e.EngineDir = engineDir;
+            e.ConfigDir = cfg;
+            e.BaseDir = baseDir;
+            return e;
+        }
+
+        public static string PowerShellExe()
+        {
+            string sys = Environment.GetFolderPath(Environment.SpecialFolder.System);
+            string p = Path.Combine(sys, @"WindowsPowerShell\v1.0\powershell.exe");
+            return File.Exists(p) ? p : "powershell.exe";
+        }
+
+        public static string Quote(string s)
+        {
+            return "\"" + s.Replace("\"", "\\\"") + "\"";
+        }
+
+        // Runs Gui-Helper.ps1 and returns the parsed JSON object (or an object
+        // carrying Success=false). Keeps the window alive while it waits.
+        public static Dictionary<string, object> RunHelper(EngineInfo e, string action, string extraArgs, Dictionary<string, string> env)
+        {
+            string outFile = Path.Combine(Path.GetTempPath(), "pmgui-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".json");
+            ProcessStartInfo psi = new ProcessStartInfo();
+            psi.FileName = PowerShellExe();
+            psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -File " + Quote(Path.Combine(e.EngineDir, "Gui-Helper.ps1"))
+                + " -Action " + action + " -Out " + Quote(outFile) + " -ConfigDir " + Quote(e.ConfigDir) + " " + extraArgs;
+            psi.UseShellExecute = false;
+            psi.CreateNoWindow = true;
+            psi.RedirectStandardInput = true;
+            psi.RedirectStandardOutput = true;
+            psi.RedirectStandardError = true;
+            if (env != null)
+            {
+                foreach (KeyValuePair<string, string> kv in env) psi.EnvironmentVariables[kv.Key] = kv.Value;
+            }
+
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            try
+            {
+                using (Process p = Process.Start(psi))
+                {
+                    p.StandardInput.Close();
+                    p.OutputDataReceived += delegate { };
+                    p.ErrorDataReceived += delegate { };
+                    p.BeginOutputReadLine();
+                    p.BeginErrorReadLine();
+                    DateTime stop = DateTime.Now.AddSeconds(180);
+                    while (!p.HasExited && DateTime.Now < stop)
+                    {
+                        Application.DoEvents();
+                        System.Threading.Thread.Sleep(30);
+                    }
+                    if (!p.HasExited) { try { p.Kill(); } catch { } }
+                }
+                if (File.Exists(outFile))
+                {
+                    string json = File.ReadAllText(outFile, new UTF8Encoding(false));
+                    JavaScriptSerializer ser = new JavaScriptSerializer();
+                    ser.MaxJsonLength = int.MaxValue;
+                    result = (Dictionary<string, object>)ser.DeserializeObject(json);
+                }
+                else
+                {
+                    result["Success"] = false;
+                    result["Message"] = "The helper produced no result.";
+                }
+            }
+            catch (Exception ex)
+            {
+                result["Success"] = false;
+                result["Message"] = ex.Message;
+            }
+            finally
+            {
+                try { if (File.Exists(outFile)) File.Delete(outFile); } catch { }
+            }
+            return result;
+        }
+    }
+
+    static class Prefs
+    {
+        static string PathFile(EngineInfo e) { return Path.Combine(e.BaseDir, "gui.ini"); }
+
+        public static Dictionary<string, string> Load(EngineInfo e)
+        {
+            Dictionary<string, string> d = new Dictionary<string, string>();
+            try
+            {
+                if (File.Exists(PathFile(e)))
+                {
+                    foreach (string line in File.ReadAllLines(PathFile(e), Encoding.UTF8))
+                    {
+                        int i = line.IndexOf('=');
+                        if (i > 0) d[line.Substring(0, i)] = line.Substring(i + 1);
+                    }
+                }
+            }
+            catch { }
+            return d;
+        }
+
+        public static void Save(EngineInfo e, Dictionary<string, string> d)
+        {
+            try
+            {
+                List<string> lines = new List<string>();
+                foreach (KeyValuePair<string, string> kv in d) lines.Add(kv.Key + "=" + kv.Value);
+                File.WriteAllLines(PathFile(e), lines.ToArray(), Encoding.UTF8);
+            }
+            catch { }
+        }
+    }
+
+    class CheckItem
+    {
+        public string Id;
+        public string TitleTh;
+        public string TitleEn;
+        public string Group;
+        public bool DefaultEnabled;
+        public override string ToString()
+        {
+            return Id + "  -  " + (Tx.Lang == 0 ? TitleTh : TitleEn);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // ArcGIS connection dialog
+    // ------------------------------------------------------------------
+    class ConnForm : Form
+    {
+        EngineInfo eng;
+        TextBox url, portal, user, pass;
+        ComboBox auth;
+        Label status;
+        Button bTest, bSave, bRemove, bClose;
+        Label lUrl, lAuth, lPortal, lUser, lPass;
+
+        public ConnForm(EngineInfo e, Dictionary<string, object> existing)
+        {
+            eng = e;
+            Font = new Font("Segoe UI", 9f);
+            Width = 560; Height = 420;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false; MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterParent;
+
+            lUrl = new Label(); lUrl.Left = 16; lUrl.Top = 14; lUrl.Width = 510;
+            url = new TextBox(); url.Left = 16; url.Top = 34; url.Width = 510;
+            lAuth = new Label(); lAuth.Left = 16; lAuth.Top = 66; lAuth.Width = 510;
+            auth = new ComboBox(); auth.Left = 16; auth.Top = 86; auth.Width = 510; auth.DropDownStyle = ComboBoxStyle.DropDownList;
+            lPortal = new Label(); lPortal.Left = 16; lPortal.Top = 118; lPortal.Width = 510;
+            portal = new TextBox(); portal.Left = 16; portal.Top = 138; portal.Width = 510;
+            lUser = new Label(); lUser.Left = 16; lUser.Top = 170; lUser.Width = 510;
+            user = new TextBox(); user.Left = 16; user.Top = 190; user.Width = 510;
+            lPass = new Label(); lPass.Left = 16; lPass.Top = 222; lPass.Width = 510;
+            pass = new TextBox(); pass.Left = 16; pass.Top = 242; pass.Width = 510; pass.UseSystemPasswordChar = true;
+
+            bTest = new Button(); bTest.Left = 16; bTest.Top = 280; bTest.Width = 90;
+            bSave = new Button(); bSave.Left = 112; bSave.Top = 280; bSave.Width = 90;
+            bRemove = new Button(); bRemove.Left = 208; bRemove.Top = 280; bRemove.Width = 200;
+            bClose = new Button(); bClose.Left = 436; bClose.Top = 280; bClose.Width = 90;
+            status = new Label(); status.Left = 16; status.Top = 316; status.Width = 510; status.Height = 60;
+
+            Controls.AddRange(new Control[] { lUrl, url, lAuth, auth, lPortal, portal, lUser, user, lPass, pass, bTest, bSave, bRemove, bClose, status });
+
+            if (existing != null)
+            {
+                url.Text = Str(existing, "Url");
+                user.Text = Str(existing, "Username");
+                portal.Text = Str(existing, "PortalUrl");
+            }
+
+            ApplyText();
+            auth.SelectedIndex = (existing != null && Str(existing, "AuthMode") == "Portal") ? 1 : 0;
+            auth.SelectedIndexChanged += delegate { portal.Enabled = lPortal.Enabled = auth.SelectedIndex == 1; };
+            portal.Enabled = lPortal.Enabled = auth.SelectedIndex == 1;
+
+            bTest.Click += delegate { Do("Test"); };
+            bSave.Click += delegate { Do("Save"); };
+            bRemove.Click += delegate { Remove(); };
+            bClose.Click += delegate { Close(); };
+        }
+
+        static string Str(Dictionary<string, object> d, string k)
+        {
+            object o;
+            if (d != null && d.TryGetValue(k, out o) && o != null) return o.ToString();
+            return "";
+        }
+
+        void ApplyText()
+        {
+            Text = Tx.T("c.title");
+            lUrl.Text = Tx.T("c.url"); lAuth.Text = Tx.T("c.auth"); lPortal.Text = Tx.T("c.portal");
+            lUser.Text = Tx.T("c.user"); lPass.Text = Tx.T("c.pass");
+            int sel = auth.SelectedIndex;
+            auth.Items.Clear();
+            auth.Items.Add(Tx.T("c.authServer"));
+            auth.Items.Add(Tx.T("c.authPortal"));
+            auth.SelectedIndex = sel < 0 ? 0 : sel;
+            bTest.Text = Tx.T("c.test"); bSave.Text = Tx.T("c.save");
+            bRemove.Text = Tx.T("c.remove"); bClose.Text = Tx.T("c.close");
+        }
+
+        void Do(string action)
+        {
+            bool portalMode = auth.SelectedIndex == 1;
+            if (url.Text.Trim().Length == 0 || user.Text.Trim().Length == 0 || pass.Text.Length == 0)
+            { status.ForeColor = Color.Firebrick; status.Text = Tx.T("c.needAll"); return; }
+            if (portalMode && portal.Text.Trim().Length == 0)
+            { status.ForeColor = Color.Firebrick; status.Text = Tx.T("c.needPortal"); return; }
+
+            status.ForeColor = Color.DimGray; status.Text = Tx.T("c.testing");
+            Cursor = Cursors.WaitCursor;
+            SetButtons(false);
+
+            string args = "-Url " + Engine.Quote(url.Text.Trim()) + " -Username " + Engine.Quote(user.Text.Trim())
+                + " -AuthMode " + (portalMode ? "Portal" : "Server")
+                + (portalMode ? " -PortalUrl " + Engine.Quote(portal.Text.Trim()) : "");
+            Dictionary<string, string> env = new Dictionary<string, string>();
+            env["PM_GUI_PASS"] = pass.Text;
+
+            Dictionary<string, object> r = Engine.RunHelper(eng, action, args, env);
+            Cursor = Cursors.Default;
+            SetButtons(true);
+
+            bool ok = r.ContainsKey("Success") && r["Success"] is bool && (bool)r["Success"];
+            if (action == "Save")
+            {
+                status.ForeColor = ok ? Color.SeaGreen : Color.Firebrick;
+                status.Text = ok ? Tx.T("c.saved") : Tx.T("c.fail") + Str(r, "Message");
+            }
+            else
+            {
+                string extra = "";
+                if (ok && Str(r, "Version").Length > 0) extra = " (ArcGIS Server " + Str(r, "Version") + ")";
+                status.ForeColor = ok ? Color.SeaGreen : Color.Firebrick;
+                status.Text = ok ? Tx.T("c.ok") + extra + ". " + Str(r, "Message") : Tx.T("c.fail") + Str(r, "Message");
+            }
+        }
+
+        void Remove()
+        {
+            Cursor = Cursors.WaitCursor;
+            Engine.RunHelper(eng, "Clear", "", null);
+            Cursor = Cursors.Default;
+            status.ForeColor = Color.DimGray;
+            status.Text = Tx.T("c.removed");
+        }
+
+        void SetButtons(bool on) { bTest.Enabled = bSave.Enabled = bRemove.Enabled = bClose.Enabled = on; }
+    }
+
+    // ------------------------------------------------------------------
+    // Main window
+    // ------------------------------------------------------------------
+    class MainForm : Form
+    {
+        EngineInfo eng;
+        Dictionary<string, string> prefs;
+        List<CheckItem> checks = new List<CheckItem>();
+        Dictionary<string, object> connection;
+        string version = "";
+        bool isAdmin = false;
+        bool suppress = false;
+
+        ComboBox cbLang;
+        Label lTitle, lLang, lWhat, lChecks, lOut, lStats, lStatsHint, lSample, lConn, lConnVal, lLog, lState;
+        RadioButton rbServer, rbArcgis, rbData, rbReq, rbCustom;
+        CheckedListBox clb;
+        TextBox tbOut, tbStats;
+        NumericUpDown nudSample;
+        Button bOutBrowse, bStatsBrowse, bConn, bRun, bCancel, bReport, bFolder, bCsv, bConfig;
+        ProgressBar progress;
+        TextBox log;
+
+        // Test hooks (command line): --shot <png> --autorun <server|req> --stats <dir> --out <dir>
+        public string ShotPath, AutoRun, AutoStats, AutoOut;
+
+        Process proc;
+        bool cancelled;
+        int total, done;
+        string reportPath, runOut;
+        DateTime runStarted;
+
+        public MainForm(EngineInfo e)
+        {
+            eng = e;
+            prefs = Prefs.Load(e);
+            string lang;
+            if (prefs.TryGetValue("lang", out lang) && lang == "en") Tx.Lang = 1; else Tx.Lang = 0;
+
+            Font = new Font("Segoe UI", 9f);
+            Width = 980; Height = 760; MinimumSize = new Size(900, 700);
+            StartPosition = FormStartPosition.CenterScreen;
+            BuildUi();
+            ApplyText();
+            Shown += delegate { LoadChecks(); };
+            FormClosing += delegate { SavePrefs(); KillRunning(); };
+        }
+
+        void BuildUi()
+        {
+            lTitle = new Label(); lTitle.Left = 16; lTitle.Top = 12; lTitle.Width = 640; lTitle.Height = 26;
+            lTitle.Font = new Font("Segoe UI", 13f, FontStyle.Bold);
+            lLang = new Label(); lLang.Left = 760; lLang.Top = 16; lLang.Width = 60; lLang.TextAlign = ContentAlignment.MiddleRight;
+            cbLang = new ComboBox(); cbLang.Left = 826; cbLang.Top = 13; cbLang.Width = 120; cbLang.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbLang.Items.Add("ไทย"); cbLang.Items.Add("English");
+            cbLang.SelectedIndex = Tx.Lang;
+            cbLang.SelectedIndexChanged += delegate { Tx.Lang = cbLang.SelectedIndex; ApplyText(); RefreshChecksList(); RefreshConnLabel(); };
+            Controls.Add(lTitle); Controls.Add(lLang); Controls.Add(cbLang);
+
+            lWhat = new Label(); lWhat.Left = 16; lWhat.Top = 50; lWhat.Width = 400; lWhat.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+            rbServer = Radio(16, 74); rbArcgis = Radio(16, 100); rbData = Radio(16, 126); rbReq = Radio(16, 152); rbCustom = Radio(16, 178);
+            rbServer.Checked = true;
+            rbServer.CheckedChanged += OnPreset; rbArcgis.CheckedChanged += OnPreset; rbData.CheckedChanged += OnPreset;
+            rbReq.CheckedChanged += OnPreset; rbCustom.CheckedChanged += OnPreset;
+
+            lChecks = new Label(); lChecks.Left = 430; lChecks.Top = 50; lChecks.Width = 300; lChecks.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+            clb = new CheckedListBox(); clb.Left = 430; clb.Top = 72; clb.Width = 516; clb.Height = 166; clb.CheckOnClick = true;
+            clb.Font = new Font("Segoe UI", 9f);
+            clb.ItemCheck += OnItemCheck;
+            Controls.AddRange(new Control[] { lWhat, rbServer, rbArcgis, rbData, rbReq, rbCustom, lChecks, clb });
+
+            lOut = new Label(); lOut.Left = 16; lOut.Top = 252; lOut.Width = 320;
+            tbOut = new TextBox(); tbOut.Left = 16; tbOut.Top = 272; tbOut.Width = 840;
+            bOutBrowse = new Button(); bOutBrowse.Left = 862; bOutBrowse.Top = 271; bOutBrowse.Width = 84;
+            bOutBrowse.Click += delegate { string p = PickFolder(tbOut.Text); if (p != null) tbOut.Text = p; };
+
+            lStats = new Label(); lStats.Left = 16; lStats.Top = 304; lStats.Width = 420;
+            lStatsHint = new Label(); lStatsHint.Left = 440; lStatsHint.Top = 304; lStatsHint.Width = 506; lStatsHint.ForeColor = Color.DimGray;
+            tbStats = new TextBox(); tbStats.Left = 16; tbStats.Top = 324; tbStats.Width = 840;
+            bStatsBrowse = new Button(); bStatsBrowse.Left = 862; bStatsBrowse.Top = 323; bStatsBrowse.Width = 84;
+            bStatsBrowse.Click += delegate { string p = PickFolder(tbStats.Text); if (p != null) tbStats.Text = p; };
+
+            lSample = new Label(); lSample.Left = 16; lSample.Top = 360; lSample.Width = 420; lSample.Height = 22; lSample.TextAlign = ContentAlignment.MiddleLeft;
+            nudSample = new NumericUpDown(); nudSample.Left = 440; nudSample.Top = 358; nudSample.Width = 70; nudSample.Minimum = 0; nudSample.Maximum = 1440;
+
+            lConn = new Label(); lConn.Left = 16; lConn.Top = 392; lConn.Width = 220; lConn.Height = 22; lConn.TextAlign = ContentAlignment.MiddleLeft;
+            lConnVal = new Label(); lConnVal.Left = 240; lConnVal.Top = 392; lConnVal.Width = 600; lConnVal.Height = 22; lConnVal.TextAlign = ContentAlignment.MiddleLeft; lConnVal.ForeColor = Color.DimGray;
+            bConn = new Button(); bConn.Left = 862; bConn.Top = 390; bConn.Width = 84;
+            bConn.Click += delegate { OpenConnection(); };
+
+            Controls.AddRange(new Control[] { lOut, tbOut, bOutBrowse, lStats, lStatsHint, tbStats, bStatsBrowse, lSample, nudSample, lConn, lConnVal, bConn });
+
+            bRun = new Button(); bRun.Left = 16; bRun.Top = 428; bRun.Width = 120; bRun.Height = 32;
+            bRun.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
+            bRun.Click += delegate { StartRun(); };
+            bCancel = new Button(); bCancel.Left = 142; bCancel.Top = 428; bCancel.Width = 90; bCancel.Height = 32; bCancel.Enabled = false;
+            bCancel.Click += delegate { cancelled = true; KillRunning(); };
+            bReport = new Button(); bReport.Left = 250; bReport.Top = 428; bReport.Width = 120; bReport.Height = 32; bReport.Enabled = false;
+            bReport.Click += delegate { OpenPath(reportPath); };
+            bFolder = new Button(); bFolder.Left = 376; bFolder.Top = 428; bFolder.Width = 150; bFolder.Height = 32;
+            bFolder.Click += delegate { string d = tbOut.Text; if (Directory.Exists(d)) OpenPath(d); };
+            bCsv = new Button(); bCsv.Left = 532; bCsv.Top = 428; bCsv.Width = 120; bCsv.Height = 32; bCsv.Enabled = false;
+            bCsv.Click += delegate { string c = FindCsv(); if (c != null) OpenPath(c); };
+            bConfig = new Button(); bConfig.Left = 758; bConfig.Top = 428; bConfig.Width = 188; bConfig.Height = 32;
+            bConfig.Click += delegate { OpenPath(eng.ConfigDir); };
+
+            progress = new ProgressBar(); progress.Left = 16; progress.Top = 470; progress.Width = 930; progress.Height = 16;
+            lState = new Label(); lState.Left = 16; lState.Top = 490; lState.Width = 930; lState.Height = 20;
+            lLog = new Label(); lLog.Left = 16; lLog.Top = 512; lLog.Width = 300; lLog.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+            log = new TextBox(); log.Left = 16; log.Top = 532; log.Width = 930; log.Height = 150;
+            log.Multiline = true; log.ReadOnly = true; log.ScrollBars = ScrollBars.Both; log.WordWrap = false;
+            log.Font = new Font("Consolas", 9f); log.BackColor = Color.White;
+            log.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            Controls.AddRange(new Control[] { bRun, bCancel, bReport, bFolder, bCsv, bConfig, progress, lState, lLog, log });
+
+            // keep right-hand controls attached to the right edge when resized
+            foreach (Control c in new Control[] { clb, tbOut, tbStats, progress, lState })
+                c.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            foreach (Control c in new Control[] { lLang, cbLang, bOutBrowse, bStatsBrowse, bConn, bConfig })
+                c.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        }
+
+        RadioButton Radio(int x, int y)
+        {
+            RadioButton r = new RadioButton(); r.Left = x; r.Top = y; r.Width = 400; r.Height = 22;
+            return r;
+        }
+
+        void ApplyText()
+        {
+            Text = Tx.T("title") + (version.Length > 0 ? "  v" + version : "");
+            lTitle.Text = "PMtools" + (version.Length > 0 ? "  " + version : "");
+            lLang.Text = Tx.T("language");
+            lWhat.Text = Tx.T("what");
+            rbServer.Text = Tx.T("preset.server"); rbArcgis.Text = Tx.T("preset.arcgis"); rbData.Text = Tx.T("preset.dataconn");
+            rbReq.Text = Tx.T("preset.requests"); rbCustom.Text = Tx.T("preset.custom");
+            lChecks.Text = Tx.T("checks");
+            lOut.Text = Tx.T("outFolder"); lStats.Text = Tx.T("statsFolder"); lStatsHint.Text = Tx.T("statsHint");
+            lSample.Text = Tx.T("sample"); lConn.Text = Tx.T("connection");
+            bOutBrowse.Text = Tx.T("browse"); bStatsBrowse.Text = Tx.T("browse"); bConn.Text = Tx.T("connSet");
+            bRun.Text = Tx.T("run"); bCancel.Text = Tx.T("cancel"); bReport.Text = Tx.T("openReport");
+            bFolder.Text = Tx.T("openFolder"); bCsv.Text = Tx.T("openCsv"); bConfig.Text = Tx.T("openConfig");
+            lLog.Text = Tx.T("log");
+        }
+
+        // ---- start-up -------------------------------------------------
+        void LoadChecks()
+        {
+            lState.Text = Tx.T("loading");
+            Cursor = Cursors.WaitCursor;
+            bRun.Enabled = false;
+            Dictionary<string, object> r = Engine.RunHelper(eng, "List", "", null);
+            Cursor = Cursors.Default;
+
+            IList list = r.ContainsKey("Checks") ? r["Checks"] as IList : null;
+            if (list == null || list.Count == 0)
+            {
+                string m = r.ContainsKey("Message") && r["Message"] != null ? r["Message"].ToString() : "";
+                lState.Text = Tx.T("loadFailed") + m;
+                return;
+            }
+            foreach (object o in list)
+            {
+                Dictionary<string, object> d = (Dictionary<string, object>)o;
+                CheckItem c = new CheckItem();
+                c.Id = d["Id"].ToString();
+                c.TitleTh = d["TitleTh"].ToString();
+                c.TitleEn = d["TitleEn"].ToString();
+                c.Group = d["Group"].ToString();
+                c.DefaultEnabled = d["DefaultEnabled"] is bool && (bool)d["DefaultEnabled"];
+                checks.Add(c);
+            }
+            if (r.ContainsKey("Version") && r["Version"] != null) version = r["Version"].ToString();
+            isAdmin = r.ContainsKey("IsAdmin") && r["IsAdmin"] is bool && (bool)r["IsAdmin"];
+            connection = r.ContainsKey("Connection") ? r["Connection"] as Dictionary<string, object> : null;
+
+            string saved;
+            if (prefs.TryGetValue("out", out saved) && saved.Length > 0) tbOut.Text = saved; else tbOut.Text = DefaultOutFolder();
+            if (prefs.TryGetValue("stats", out saved)) tbStats.Text = saved;
+
+            ApplyText();
+            RefreshChecksList();
+            RefreshConnLabel();
+            ApplyPreset();
+            bRun.Enabled = true;
+            lState.Text = isAdmin ? "" : Tx.T("notAdmin");
+            lState.ForeColor = isAdmin ? Color.Black : Color.DarkOrange;
+
+            if (!string.IsNullOrEmpty(AutoRun))
+            {
+                if (!string.IsNullOrEmpty(AutoOut)) tbOut.Text = AutoOut;
+                if (!string.IsNullOrEmpty(AutoStats)) tbStats.Text = AutoStats;
+                if (AutoRun == "req") rbReq.Checked = true; else rbServer.Checked = true;
+                ApplyPreset();
+                StartRun();
+            }
+            else if (!string.IsNullOrEmpty(ShotPath)) { Snapshot(); Close(); }
+        }
+
+        void Snapshot()
+        {
+            using (Bitmap bmp = new Bitmap(Width, Height))
+            {
+                DrawToBitmap(bmp, new Rectangle(0, 0, Width, Height));
+                bmp.Save(ShotPath);
+            }
+        }
+
+        string DefaultOutFolder()
+        {
+            string exeDir = Path.GetDirectoryName(Application.ExecutablePath);
+            try
+            {
+                string probe = Path.Combine(exeDir, "pmwrite-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".tmp");
+                File.WriteAllText(probe, "x");
+                File.Delete(probe);
+                return exeDir;
+            }
+            catch
+            {
+                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PMtools-Reports");
+            }
+        }
+
+        // ---- check list / presets -------------------------------------
+        void RefreshChecksList()
+        {
+            List<string> ticked = TickedIds();
+            suppress = true;
+            clb.Items.Clear();
+            foreach (CheckItem c in checks) clb.Items.Add(c, ticked.Contains(c.Id));
+            suppress = false;
+        }
+
+        List<string> TickedIds()
+        {
+            List<string> ids = new List<string>();
+            for (int i = 0; i < clb.Items.Count; i++)
+                if (clb.GetItemChecked(i)) ids.Add(((CheckItem)clb.Items[i]).Id);
+            return ids;
+        }
+
+        void OnPreset(object s, EventArgs e)
+        {
+            RadioButton rb = s as RadioButton;
+            if (rb != null && !rb.Checked) return;
+            if (!suppress) ApplyPreset();
+        }
+
+        void ApplyPreset()
+        {
+            if (rbCustom.Checked) { UpdateOptionState(); return; }
+            suppress = true;
+            for (int i = 0; i < clb.Items.Count; i++)
+            {
+                CheckItem c = (CheckItem)clb.Items[i];
+                bool on = false;
+                if (rbServer.Checked) on = c.Group == "Server" && c.DefaultEnabled;
+                else if (rbArcgis.Checked) on = c.Group == "ArcGIS" && c.Id != "AGSREQ";
+                else if (rbData.Checked) on = c.Id == "AGSSVC" || c.Id == "AGSDATA" || c.Id == "AGSWORKSPACE";
+                else if (rbReq.Checked) on = c.Id == "AGSREQ";
+                clb.SetItemChecked(i, on);
+            }
+            suppress = false;
+            UpdateOptionState();
+        }
+
+        void OnItemCheck(object s, ItemCheckEventArgs e)
+        {
+            if (suppress) return;
+            // A manual tick means the operator has left the presets.
+            BeginInvoke((MethodInvoker)delegate
+            {
+                suppress = true; rbCustom.Checked = true; suppress = false;
+                UpdateOptionState();
+            });
+        }
+
+        void UpdateOptionState()
+        {
+            List<string> ids = TickedIds();
+            bool anyArcgis = false, req = false;
+            foreach (string id in ids)
+            {
+                if (id.StartsWith("AGS")) anyArcgis = true;
+                if (id == "AGSREQ") req = true;
+            }
+            tbStats.Enabled = bStatsBrowse.Enabled = lStats.Enabled = lStatsHint.Enabled = req;
+            nudSample.Enabled = lSample.Enabled = !anyArcgis;
+        }
+
+        // ---- connection ------------------------------------------------
+        void RefreshConnLabel()
+        {
+            if (connection == null) { lConnVal.Text = Tx.T("connNone"); return; }
+            object u, n;
+            connection.TryGetValue("Url", out u);
+            connection.TryGetValue("Username", out n);
+            lConnVal.Text = (u == null ? "" : u.ToString()) + "  (" + (n == null ? "" : n.ToString()) + ")";
+        }
+
+        void OpenConnection()
+        {
+            using (ConnForm f = new ConnForm(eng, connection))
+            {
+                f.ShowDialog(this);
+            }
+            Dictionary<string, object> r = Engine.RunHelper(eng, "List", "", null);
+            connection = r.ContainsKey("Connection") ? r["Connection"] as Dictionary<string, object> : null;
+            RefreshConnLabel();
+        }
+
+        // ---- running ---------------------------------------------------
+        void StartRun()
+        {
+            List<string> ids = TickedIds();
+            if (ids.Count == 0) { MessageBox.Show(this, Tx.T("noneSelected"), Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+
+            bool anyArcgis = false, anyServer = false, needsConn = false;
+            foreach (string id in ids)
+            {
+                if (id.StartsWith("AGS")) anyArcgis = true; else anyServer = true;
+                if (id.StartsWith("AGS") && id != "AGSREQ") needsConn = true;
+            }
+            if (anyArcgis && anyServer) { MessageBox.Show(this, Tx.T("mixed"), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            if (needsConn && connection == null)
+            {
+                if (MessageBox.Show(this, Tx.T("needConn"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) OpenConnection();
+                if (connection == null) return;
+            }
+
+            string outDir = tbOut.Text.Trim();
+            if (outDir.Length == 0) { outDir = DefaultOutFolder(); tbOut.Text = outDir; }
+            try { Directory.CreateDirectory(outDir); }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
+
+            StringBuilder args = new StringBuilder();
+            args.Append("-NoProfile -ExecutionPolicy Bypass -File ").Append(Engine.Quote(Path.Combine(eng.EngineDir, "Start-PMCheck.ps1")));
+            args.Append(" -Only ").Append(string.Join(",", ids.ToArray()));
+            args.Append(" -OutputRoot ").Append(Engine.Quote(outDir.TrimEnd('\\')));
+            args.Append(" -ConfigDir ").Append(Engine.Quote(eng.ConfigDir));
+            if (!anyArcgis && nudSample.Value > 0) args.Append(" -MonitorMinutes ").Append(((int)nudSample.Value).ToString());
+
+            ProcessStartInfo psi = new ProcessStartInfo();
+            psi.FileName = Engine.PowerShellExe();
+            psi.Arguments = args.ToString();
+            psi.UseShellExecute = false;
+            psi.CreateNoWindow = true;
+            psi.RedirectStandardInput = true;
+            psi.RedirectStandardOutput = true;
+            psi.RedirectStandardError = true;
+            if (ids.Contains("AGSREQ") && tbStats.Text.Trim().Length > 0)
+                psi.EnvironmentVariables["PM_STATISTICS_PATH"] = tbStats.Text.Trim().Trim('"');
+
+            total = ids.Count; done = 0; reportPath = null; cancelled = false; runOut = outDir; runStarted = DateTime.Now;
+            progress.Maximum = Math.Max(1, total); progress.Value = 0;
+            log.Clear();
+            bReport.Enabled = false; bCsv.Enabled = false;
+            SetRunning(true);
+            lState.ForeColor = Color.Black;
+            lState.Text = Tx.T("running");
+            SavePrefs();
+
+            try
+            {
+                proc = Process.Start(psi);
+                proc.StandardInput.Close();
+                proc.OutputDataReceived += OnLine;
+                proc.ErrorDataReceived += OnLine;
+                proc.EnableRaisingEvents = true;
+                proc.Exited += delegate { try { BeginInvoke((MethodInvoker)OnExited); } catch { } };
+                proc.BeginOutputReadLine();
+                proc.BeginErrorReadLine();
+            }
+            catch (Exception ex)
+            {
+                SetRunning(false);
+                lState.Text = Tx.T("failedStart") + ex.Message;
+                lState.ForeColor = Color.Firebrick;
+            }
+        }
+
+        static readonly Regex RxResult = new Regex(@"^\s+\[(OK|WARN|CRIT|INFO|ERROR)\s*\]", RegexOptions.IgnoreCase);
+        static readonly Regex RxReport = new Regex(@"^Report\s*:\s*(.+)$");
+
+        void OnLine(object s, DataReceivedEventArgs e)
+        {
+            if (e.Data == null) return;
+            string line = e.Data;
+            try
+            {
+                BeginInvoke((MethodInvoker)delegate
+                {
+                    log.AppendText(line + Environment.NewLine);
+                    if (RxResult.IsMatch(line) && done < total) { done++; progress.Value = Math.Min(progress.Maximum, done); }
+                    Match m = RxReport.Match(line);
+                    if (m.Success) reportPath = m.Groups[1].Value.Trim();
+                });
+            }
+            catch { }
+        }
+
+        void OnExited()
+        {
+            int code = -1;
+            try { proc.WaitForExit(); code = proc.ExitCode; } catch { }
+            SetRunning(false);
+            progress.Value = progress.Maximum;
+            if (cancelled) { lState.Text = Tx.T("cancelled"); lState.ForeColor = Color.DimGray; return; }
+
+            string msg; Color col;
+            if (code == 0) { msg = Tx.T("resultOk"); col = Color.SeaGreen; }
+            else if (code == 1) { msg = Tx.T("resultWarn"); col = Color.DarkOrange; }
+            else if (code == 2) { msg = Tx.T("resultCrit"); col = Color.Firebrick; }
+            else { msg = Tx.T("resultFail"); col = Color.Firebrick; }
+            lState.Text = Tx.T("finished") + " - " + msg;
+            lState.ForeColor = col;
+
+            bReport.Enabled = reportPath != null && File.Exists(reportPath);
+            bCsv.Enabled = FindCsv() != null;
+
+            if (!string.IsNullOrEmpty(AutoRun))
+            {
+                if (!string.IsNullOrEmpty(ShotPath))
+                {
+                    Snapshot();
+                    File.WriteAllText(ShotPath + ".txt", "exit=" + code + "\r\nreport=" + reportPath + "\r\ncsv=" + FindCsv() + "\r\n\r\n" + log.Text);
+                }
+                Close();
+            }
+        }
+
+        string FindCsv()
+        {
+            try
+            {
+                string newest = null; DateTime best = runStarted.AddSeconds(-2);
+                foreach (string f in Directory.GetFiles(runOut, "Summary_ArcGIS_Total_Requests_*.csv"))
+                {
+                    DateTime t = File.GetLastWriteTime(f);
+                    if (t >= best) { best = t; newest = f; }
+                }
+                return newest;
+            }
+            catch { return null; }
+        }
+
+        void SetRunning(bool on)
+        {
+            bRun.Enabled = !on; bCancel.Enabled = on;
+            clb.Enabled = !on; tbOut.Enabled = !on;
+            rbServer.Enabled = rbArcgis.Enabled = rbData.Enabled = rbReq.Enabled = rbCustom.Enabled = !on;
+            bConn.Enabled = !on; bOutBrowse.Enabled = !on;
+            if (!on) UpdateOptionState();
+            else { nudSample.Enabled = false; tbStats.Enabled = false; bStatsBrowse.Enabled = false; }
+        }
+
+        void KillRunning()
+        {
+            try
+            {
+                if (proc != null && !proc.HasExited)
+                {
+                    // taskkill /T so the engine's child processes go with it
+                    ProcessStartInfo k = new ProcessStartInfo("taskkill", "/PID " + proc.Id + " /T /F");
+                    k.CreateNoWindow = true; k.UseShellExecute = false;
+                    Process kp = Process.Start(k);
+                    kp.WaitForExit(3000);
+                }
+            }
+            catch { }
+        }
+
+        // ---- misc -------------------------------------------------------
+        string PickFolder(string start)
+        {
+            using (FolderBrowserDialog d = new FolderBrowserDialog())
+            {
+                if (!string.IsNullOrEmpty(start) && Directory.Exists(start)) d.SelectedPath = start;
+                d.ShowNewFolderButton = true;
+                if (d.ShowDialog(this) == DialogResult.OK) return d.SelectedPath;
+            }
+            return null;
+        }
+
+        void OpenPath(string p)
+        {
+            if (string.IsNullOrEmpty(p)) return;
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo(p);
+                psi.UseShellExecute = true;
+                Process.Start(psi);
+            }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, Text); }
+        }
+
+        void SavePrefs()
+        {
+            prefs["lang"] = Tx.Lang == 1 ? "en" : "th";
+            if (tbOut.Text.Trim().Length > 0) prefs["out"] = tbOut.Text.Trim();
+            prefs["stats"] = tbStats.Text.Trim();
+            Prefs.Save(eng, prefs);
+        }
+    }
+
+    static class Program
+    {
+        [STAThread]
+        static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            EngineInfo e;
+            try { e = Engine.Prepare(); }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not unpack the PMtools engine:\n" + ex.Message, "PMtools", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            MainForm f = new MainForm(e);
+            string[] a = Environment.GetCommandLineArgs();
+            for (int i = 1; i + 1 < a.Length; i += 2)
+            {
+                if (a[i] == "--shot") f.ShotPath = a[i + 1];
+                else if (a[i] == "--autorun") f.AutoRun = a[i + 1];
+                else if (a[i] == "--stats") f.AutoStats = a[i + 1];
+                else if (a[i] == "--out") f.AutoOut = a[i + 1];
+            }
+            Application.Run(f);
+        }
+    }
+}

@@ -998,6 +998,23 @@ SMBCONN -OpenReport` เหมือนเดิม ผลไปอยู่ใ�
 แล้วแก้ `Get-PMArcGISStatisticsPath` (2) การกดเมนูข้อ [5] จริง (3) ความหมายคอลัมน์ 4/5/7/8 (errors/timeouts/max/total
 response, หน่วยวินาที) อิงจากคู่มือและข้อมูลตัวอย่าง ไม่ใช่เอกสาร Esri (4) cluster หลายเครื่อง (ตัวอย่างมี node เดียว)
 
+### branch `feature/gui-exe` — โปรแกรมหน้าต่าง (GUI) แบบ exe ไฟล์เดียว
+
+เพิ่ม `Gui\PMtoolsGui.cs` (C# WinForms, ไทย/อังกฤษ), `Gui\app.manifest`, `Gui-Helper.ps1` และ `Build-PMGui.ps1`
+ได้ `Dist\PMtools-GUI-<เวอร์ชัน>.exe` ราว 160 KB รายละเอียดใน [GUI.md](GUI.md) **ตัดสินใจเลือกแนวทาง "หน้าจอบาง ๆ + เอนจิน
+PowerShell เดิมฝังเป็น zip"** (ไม่เขียนตรรกะซ้ำ ไม่ต้องมี .NET SDK เพราะใช้ `csc.exe` ของ .NET Framework 4 ที่มากับ Windows จึงต้องเขียนเป็น C# 5)
+
+สิ่งที่แก้ฝั่งเอนจินเพื่อรองรับ GUI: `AGSREQ` อ่านตัวแปร `PM_STATISTICS_PATH` (GUI ใช้ส่งโฟลเดอร์สถิติที่เลือก เพราะตอบ prompt
+บนคอนโซลไม่ได้) ส่วนที่เหลือไม่แตะ
+
+**ข้อควรระวังตอนพัฒนา**: `JavaScriptSerializer.DeserializeObject` คืนอาร์เรย์เป็น `object[]` ไม่ใช่ `ArrayList` (พลาดมาแล้วหนึ่งรอบ
+รายการตรวจว่างเปล่า), ไฟล์ `.cs` มีภาษาไทยต้องคอมไพล์ด้วย `/codepage:65001`, และ manifest เป็น `highestAvailable` จึงต้อง
+ตั้ง `__COMPAT_LAYER=RunAsInvoker` ถ้าจะเปิดทดสอบโดยไม่ให้ขึ้น UAC ตัว exe มีสวิตช์ทดสอบ `--shot <png>` (วาดหน้าจอเก็บเป็นรูป ไม่ต้องจับภาพหน้าจอจริง)
+และ `--autorun <server|req> --stats <dir> --out <dir> --shot <png>` (รันครบวงจรแล้วบันทึกผล)
+
+**ทดสอบแล้ว**: เปิดหน้าต่าง โหลดรายการตรวจ 25 หัวข้อ, รันชุด `AGSREQ` กับไฟล์ตัวอย่าง (ได้รายงาน + CSV ครบ), รันชุด Server ครบ
+**ยังไม่ได้ทดสอบ**: บนเครื่อง Windows Server จริง, การกดปุ่มด้วยมือ (ฟอร์มการเชื่อมต่อ ArcGIS, ปุ่มยกเลิก, สลับภาษาระหว่างรัน),
+การขอสิทธิ์ UAC จริง, SmartScreen/Antivirus กับ exe ที่ไม่ได้ sign
 ### `v1.7.13` — ปลอม User-Agent ให้ทุกคำขอ ArcGIS เป็นเบราว์เซอร์ธรรมดา
 
 ผู้ใช้รายงานว่าบางไซต์ (มักเป็นหน่วยงานรัฐ/องค์กรที่มี WAF/reverse proxy หน้า Portal) เชื่อมต่อ ArcGIS

@@ -35,6 +35,13 @@
 
 function Get-PMArcGISStatisticsPath {
     # Returns [pscustomobject]@{ Path; Source; Error }.
+    # PM_STATISTICS_PATH is how the GUI hands over the folder the operator picked
+    # (it cannot answer the console prompt below). It wins over settings.json.
+    $envPath = [string]$env:PM_STATISTICS_PATH
+    if (-not [string]::IsNullOrWhiteSpace($envPath)) {
+        return [pscustomobject]@{ Path = $envPath.Trim(); Source = 'gui'; Error = '' }
+    }
+
     $override = [string](Get-PMSetting -Path 'ArcGIS.StatisticsPath' -Default '')
     if (-not [string]::IsNullOrWhiteSpace($override)) {
         return [pscustomobject]@{ Path = $override.Trim(); Source = 'settings'; Error = '' }
