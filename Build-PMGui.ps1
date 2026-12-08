@@ -25,13 +25,13 @@ $version  = [string]$settings.Report.ToolVersion
 
 # The GUI replaces the console menu, so Show-PMMenu.ps1 stays out; the
 # monitor script stays in for the optional CPU/memory sampling.
-$rootFiles = @('Start-PMCheck.ps1', 'Start-PMMonitor.ps1', 'Gui-Helper.ps1')
+$rootFiles = @('Start-PMCheck.ps1', 'Start-PMMonitor.ps1', 'Gui-Helper.ps1', 'Export-PMDocxReport.ps1')
 $dirs = @(
     @{ Name = 'Lib';    Filter = '*.ps1' },
     @{ Name = 'Checks'; Filter = '*.ps1' },
     @{ Name = 'Config'; Filter = '*.json' }
 )
-$exclude = @('Report.Docx.ps1')
+$exclude = @()
 
 $stage = Join-Path ([IO.Path]::GetTempPath()) ('PMgui-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 $zip   = "$stage.zip"

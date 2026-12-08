@@ -57,6 +57,13 @@ namespace PMtools
             { "openFolder", new[] { "เปิดโฟลเดอร์ที่เก็บรายงาน", "Open report folder" } },
             { "openCsv", new[] { "เปิดข้อมูล CSV (Excel)", "Open CSV (Excel)" } },
             { "openConfig", new[] { "ตั้งค่าขั้นสูง", "Advanced settings" } },
+            { "firstOut", new[] { "ใช้งานครั้งแรก: กรุณาเลือกโฟลเดอร์ที่จะเก็บรายงานทั้งหมด\n(แนะนำไดรฟ์ D: หรือไดรฟ์ข้อมูล ไม่ใช่ไดรฟ์ C:)\n\nเปลี่ยนภายหลังได้ที่ช่อง \"บันทึกรายงานไว้ที่\" ปุ่ม เลือก...", "First run: please choose the folder where all reports will be saved.\n(A data drive such as D: is better than C:.)\n\nYou can change it later with the Browse... button." } },
+            { "pickOutFirst", new[] { "ยังไม่ได้เลือกโฟลเดอร์เก็บรายงาน - กดปุ่ม เลือก... ก่อนเริ่มตรวจ", "No report folder chosen yet - click Browse... before starting." } },
+            { "savePdf", new[] { "บันทึกเป็น PDF (แบบราชการ)", "Save as PDF (official format)" } },
+            { "saveDocx", new[] { "บันทึกเป็น Word (แก้ไขต่อได้)", "Save as Word (editable)" } },
+            { "exporting", new[] { "กำลังสร้างไฟล์ กรุณารอสักครู่...", "Creating the file, please wait..." } },
+            { "exported", new[] { "บันทึกแล้ว: ", "Saved: " } },
+            { "exportFail", new[] { "สร้างไฟล์ไม่สำเร็จ (Word ต้องมี Microsoft Word ในเครื่อง) ดูรายละเอียดในช่องความคืบหน้า", "Could not create the file (Word needs Microsoft Word installed). See the Progress box." } },
             { "log", new[] { "ความคืบหน้า", "Progress" } },
             { "loading",      new[] { "กำลังโหลดรายการตรวจ...", "Loading the list of checks..." } },
             { "loadFailed",   new[] { "โหลดรายการตรวจไม่สำเร็จ: ", "Could not load the list of checks: " } },
@@ -501,7 +508,7 @@ namespace PMtools
         CheckedListBox clb;
         TextBox tbOut, tbStats;
         NumericUpDown nudSample;
-        Button bOutBrowse, bStatsBrowse, bConn, bRun, bCancel, bReport, bFolder, bCsv, bConfig;
+        Button bOutBrowse, bStatsBrowse, bConn, bRun, bCancel, bReport, bFolder, bCsv, bConfig, bPdf, bDocx;
         ProgressBar progress;
         TextBox log;
 
@@ -593,6 +600,8 @@ namespace PMtools
             bCsv.Click += delegate { string c = FindCsv(); if (c != null) OpenPath(c); };
             bConfig = new Button(); bConfig.Left = 758; bConfig.Top = 428; bConfig.Width = 188; bConfig.Height = 32;
             bConfig.Click += delegate { OpenPath(eng.ConfigDir); };
+            bPdf = new Button(); bPdf.Enabled = false; bPdf.Click += delegate { Export("Pdf"); };
+            bDocx = new Button(); bDocx.Enabled = false; bDocx.Click += delegate { Export("Docx"); };
 
             progress = new ProgressBar(); progress.Left = 16; progress.Top = 470; progress.Width = 930; progress.Height = 16;
             lState = new Label(); lState.Left = 16; lState.Top = 490; lState.Width = 930; lState.Height = 20;
@@ -601,7 +610,7 @@ namespace PMtools
             log.Multiline = true; log.ReadOnly = true; log.ScrollBars = ScrollBars.Both; log.WordWrap = false;
             log.Font = new Font("Consolas", 9f); log.BackColor = Color.White;
             log.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            Controls.AddRange(new Control[] { bRun, bCancel, bReport, bFolder, bCsv, bConfig, progress, lState, lLog, log });
+            Controls.AddRange(new Control[] { bRun, bCancel, bReport, bFolder, bCsv, bConfig, bPdf, bDocx, progress, lState, lLog, log });
 
             lPresetDesc = new Label(); lPresetDesc.Left = 36; lPresetDesc.Top = 204; lPresetDesc.Width = 380; lPresetDesc.Height = 40;
             lPresetDesc.ForeColor = Color.DimGray;
@@ -645,6 +654,7 @@ namespace PMtools
             bOutBrowse.Text = Tx.T("browse"); bStatsBrowse.Text = Tx.T("browse"); RefreshConnLabel();
             bRun.Text = Tx.T("run"); bCancel.Text = Tx.T("cancel"); bReport.Text = Tx.T("openReport");
             bFolder.Text = Tx.T("openFolder"); bCsv.Text = Tx.T("openCsv"); bConfig.Text = Tx.T("openConfig");
+            bPdf.Text = Tx.T("savePdf"); bDocx.Text = Tx.T("saveDocx");
             lLog.Text = Tx.T("log");
             lAdmin.Text = Tx.T("notAdmin");
             UpdatePresetDesc();
@@ -688,7 +698,10 @@ namespace PMtools
             bFolder.SetBounds(426, y, 190, 40);
             bCsv.SetBounds(622, y, 150, 40);
             bConfig.SetBounds(786, y + 5, 160, 30);
-            y += 50;
+            y += 46;
+            bPdf.SetBounds(290, y, 200, 34);
+            bDocx.SetBounds(496, y, 200, 34);
+            y += 42;
 
             progress.Top = y; y += 22;
             lState.Top = y; lState.Height = 24; y += 28;
@@ -728,7 +741,8 @@ namespace PMtools
             connection = r.ContainsKey("Connection") ? r["Connection"] as Dictionary<string, object> : null;
 
             string saved;
-            if (prefs.TryGetValue("out", out saved) && saved.Length > 0) tbOut.Text = saved; else tbOut.Text = DefaultOutFolder();
+            bool firstRun = !(prefs.TryGetValue("out", out saved) && saved.Length > 0);
+            tbOut.Text = firstRun ? "" : saved;
             if (prefs.TryGetValue("stats", out saved)) tbStats.Text = saved;
 
             ApplyText();
@@ -746,6 +760,10 @@ namespace PMtools
                 if (AutoRun == "req") rbReq.Checked = true; else rbServer.Checked = true;
                 ApplyPreset();
                 StartRun();
+            }
+            else if (firstRun && string.IsNullOrEmpty(ShotPath))
+            {
+                BeginInvoke((MethodInvoker)delegate { AskOutFolder(); });
             }
             else if (!string.IsNullOrEmpty(ShotPath))
             {
@@ -772,6 +790,22 @@ namespace PMtools
                 }
                 Snapshot(); Close();
             }
+        }
+
+        // First run (no folder saved yet): the user must pick where reports go,
+        // so they know where to find them later. The suggested start is the
+        // usual default (<D:>\GISPMTOOLREPORT); the choice is saved at once.
+        bool AskOutFolder()
+        {
+            MessageBox.Show(this, Tx.T("firstOut"), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            string suggested = DefaultOutFolder();
+            try { Directory.CreateDirectory(suggested); } catch { }
+            string p = PickFolder(suggested);
+            if (p == null) { lState.ForeColor = Color.DarkOrange; lState.Text = Tx.T("pickOutFirst"); return false; }
+            tbOut.Text = p;
+            lState.Text = "";
+            SavePrefs();
+            return true;
         }
 
         void Snapshot()
@@ -953,7 +987,12 @@ namespace PMtools
             }
 
             string outDir = tbOut.Text.Trim();
-            if (outDir.Length == 0) { outDir = DefaultOutFolder(); tbOut.Text = outDir; }
+            if (outDir.Length == 0)
+            {
+                if (!string.IsNullOrEmpty(AutoRun)) { outDir = DefaultOutFolder(); tbOut.Text = outDir; }
+                else if (!AskOutFolder()) return;
+                else outDir = tbOut.Text.Trim();
+            }
             try { Directory.CreateDirectory(outDir); }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
 
@@ -978,7 +1017,7 @@ namespace PMtools
             total = ids.Count; done = 0; reportPath = null; cancelled = false; runOut = outDir; runStarted = DateTime.Now;
             progress.Maximum = Math.Max(1, total); progress.Value = 0;
             log.Clear();
-            bReport.Enabled = false; bCsv.Enabled = false;
+            bReport.Enabled = false; bCsv.Enabled = false; bPdf.Enabled = false; bDocx.Enabled = false;
             SetRunning(true);
             lState.ForeColor = Color.Black;
             lState.Text = Tx.T("running");
@@ -1041,6 +1080,7 @@ namespace PMtools
 
             bReport.Enabled = reportPath != null && File.Exists(reportPath);
             bCsv.Enabled = FindCsv() != null;
+            bPdf.Enabled = bDocx.Enabled = ReportJson() != null;
 
             if (!string.IsNullOrEmpty(AutoRun))
             {
@@ -1050,6 +1090,69 @@ namespace PMtools
                     File.WriteAllText(ShotPath + ".txt", "exit=" + code + "\r\nreport=" + reportPath + "\r\ncsv=" + FindCsv() + "\r\n\r\n" + log.Text);
                 }
                 Close();
+            }
+        }
+
+        string ReportJson()
+        {
+            if (reportPath == null) return null;
+            string j = Path.ChangeExtension(reportPath, ".json");
+            return File.Exists(j) ? j : null;
+        }
+
+        // PDF / Word in the government format via Export-PMDocxReport.ps1.
+        // Runs async (Word COM can take a while); its "Report :" lines go to
+        // the log only, so they do not overwrite reportPath the way OnLine would.
+        void Export(string fmt)
+        {
+            string json = ReportJson();
+            if (json == null) return;
+            string outp = Path.ChangeExtension(json, fmt == "Pdf" ? ".pdf" : ".docx");
+            ProcessStartInfo psi = new ProcessStartInfo();
+            psi.FileName = Engine.PowerShellExe();
+            psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -File " + Engine.Quote(Path.Combine(eng.EngineDir, "Export-PMDocxReport.ps1"))
+                + " -DataPath " + Engine.Quote(json) + " -ConfigDir " + Engine.Quote(eng.ConfigDir) + " -Format " + fmt;
+            psi.UseShellExecute = false; psi.CreateNoWindow = true;
+            psi.RedirectStandardOutput = true; psi.RedirectStandardError = true;
+
+            bPdf.Enabled = bDocx.Enabled = false; bRun.Enabled = false;
+            lState.ForeColor = Color.Black; lState.Text = Tx.T("exporting");
+            Cursor = Cursors.AppStarting;
+            DateTime started = DateTime.Now;
+            try
+            {
+                Process p = Process.Start(psi);
+                DataReceivedEventHandler toLog = delegate(object s, DataReceivedEventArgs e)
+                {
+                    if (e.Data == null) return;
+                    string line = e.Data;
+                    try { BeginInvoke((MethodInvoker)delegate { log.AppendText(line + Environment.NewLine); }); } catch { }
+                };
+                p.OutputDataReceived += toLog; p.ErrorDataReceived += toLog;
+                p.EnableRaisingEvents = true;
+                p.Exited += delegate
+                {
+                    p.WaitForExit();
+                    bool ok = p.ExitCode == 0 && File.Exists(outp) && File.GetLastWriteTime(outp) >= started.AddSeconds(-2);
+                    try
+                    {
+                        BeginInvoke((MethodInvoker)delegate
+                        {
+                            Cursor = Cursors.Default;
+                            bPdf.Enabled = bDocx.Enabled = true; bRun.Enabled = true;
+                            if (ok) { lState.ForeColor = Color.SeaGreen; lState.Text = Tx.T("exported") + outp; OpenPath(outp); }
+                            else { lState.ForeColor = Color.Firebrick; lState.Text = Tx.T("exportFail"); }
+                        });
+                    }
+                    catch { }
+                };
+                p.BeginOutputReadLine(); p.BeginErrorReadLine();
+            }
+            catch (Exception ex)
+            {
+                Cursor = Cursors.Default;
+                bPdf.Enabled = bDocx.Enabled = true; bRun.Enabled = true;
+                lState.ForeColor = Color.Firebrick; lState.Text = Tx.T("exportFail") + " " + ex.Message;
             }
         }
 

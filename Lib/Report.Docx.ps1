@@ -1,504 +1,415 @@
 # =====================================================================
 #  PMtools - Report.Docx.ps1
-#  Renders the check results into a Word document via COM automation.
+#  Renders the check results as a Thai government-style document
+#  (Bantuek Khwam cover memo + attached report) through Word COM, and saves
+#  it as .docx (editable) and/or .pdf (Word's own PDF export, identical).
 #
 #  ASCII-only, same rule as every other .ps1 here - see Core.ps1. Every
-#  visible string comes from Config\i18n.json through Get-PMText, exactly
-#  as Report.Html.ps1 does; this file adds no new wording of its own.
+#  visible string comes from Config\i18n.json (gov.* keys) via Get-PMText;
+#  header/signer values come from settings.json GovDoc.*.
 #
-#  Unlike Report.Html.ps1, which returns one big string, this file mutates a
-#  live Word document through COM. Requires Microsoft Word on the machine
-#  that runs it - meant for an administrator's own workstation, not the
-#  server being assessed. See Export-PMDocxReport.ps1 for the entry point.
+#  Layout follows the Regulation of the Office of the Prime Minister on
+#  Correspondence Work B.E. 2526 and its printing manual: A4, margins
+#  top 2.5 / bottom 2 / left 3 / right 2 cm, TH Sarabun 16pt body,
+#  memo title 29pt, header labels 20pt, first-line indent 2.5cm,
+#  page numbers "- n -" top-centre from page 2.
 #
-#  Thai is a Complex Script language in Word's font model (like Arabic and
-#  Hebrew, despite not being right-to-left), so a font assigned only through
-#  Font.Name/NameAscii is not enough - plain Latin runs fall back to the
-#  style's theme font unless NameOther and NameBi are set too. NameFarEast
-#  is skipped: it throws when the East Asian language pack is not installed,
-#  and Thai does not need it. All three findings here came from driving Word
-#  through this file's own test runs, not from documentation.
+#  Thai digits (GovDoc.ThaiDigits) are applied to this file's own wording
+#  (headings, counts, dates, numbering, page numbers) - never to values a
+#  check produced (IPs, KB numbers, product versions) where a converted
+#  digit would be wrong.
+#
+#  Word COM findings carried over from the earlier renderer (all found by
+#  driving Word, not from documentation):
+#   - Thai is a Complex Script: a font must be set on NameAscii, NameOther
+#     and NameBi; NameFarEast throws without the East Asian pack.
+#   - Built-in styles are fetched by negative wdBuiltinStyle index, not by
+#     name, so a non-English Word UI still works.
+#   - Passing a Nullable<T> into a COM setter throws InvalidCast with real
+#     data behind it; 0 is used as "unset" instead.
+#   - A new paragraph inherits the previous one's direct formatting, so
+#     every paragraph here resets format before applying its own.
 # =====================================================================
 
-# COM's RGB() macro: a Windows colour is packed R + G*256 + B*65536 (BGR
-# order), the reverse of how a hex triplet like #1f3a5f reads left to right.
 function Get-PMWordColor {
     param([Parameter(Mandatory)][int]$R, [Parameter(Mandatory)][int]$G, [Parameter(Mandatory)][int]$B)
-    return $R + ($G * 256) + ($B * 65536)
+    return $R + ($G * 256) + ($B * 65536)   # COM RGB() is BGR-packed
 }
 
-# Same palette as Report.Html.ps1's :root custom properties, converted by hand
-# since Word COM has no CSS to read them from.
-function Get-PMDocxStatusColor {
-    param([Parameter(Mandatory)][string]$Status)
-    switch ($Status.ToUpper()) {
-        'OK'    { return @{ FG = (Get-PMWordColor 14 107 61);  BG = (Get-PMWordColor 230 244 236) } }
-        'WARN'  { return @{ FG = (Get-PMWordColor 138 83 0);   BG = (Get-PMWordColor 253 244 227) } }
-        'CRIT'  { return @{ FG = (Get-PMWordColor 169 27 22);  BG = (Get-PMWordColor 253 236 235) } }
-        'INFO'  { return @{ FG = (Get-PMWordColor 64 83 107);  BG = (Get-PMWordColor 238 242 247) } }
-        'ERROR' { return @{ FG = (Get-PMWordColor 107 52 16);  BG = (Get-PMWordColor 251 238 228) } }
-        default { return @{ FG = (Get-PMWordColor 64 83 107);  BG = (Get-PMWordColor 238 242 247) } }
-    }
+function ConvertTo-PMWordPoints {
+    param([Parameter(Mandatory)][double]$Cm)
+    return [math]::Round($Cm * 28.3465, 1)
 }
 
-$Script:PMDocxNavy  = Get-PMWordColor 31 58 95
-$Script:PMDocxMuted = Get-PMWordColor 91 107 127
-$Script:PMDocxFaint = Get-PMWordColor 132 150 169
-$Script:PMDocxLine  = Get-PMWordColor 221 227 234
-$Script:PMDocxHead  = Get-PMWordColor 247 249 251
+# Thai is a Complex Script: Word sizes/bolds it through SizeBi/BoldBi, and
+# plain Size/Bold only touch Latin runs (found when a 29pt title came out
+# 15pt in the PDF). Set both, always.
+function Set-PMFont {
+    param([Parameter(Mandatory)]$Font, [double]$Size = 0, $Bold = $null)
+    if ($Size) { $Font.Size = $Size; $Font.SizeBi = $Size }
+    if ($null -ne $Bold) { $v = [int][bool]$Bold * -1; $Font.Bold = $v; $Font.BoldBi = $v }
+}
 
-# wdBuiltinStyle indices (Normal=-1, Heading1=-2, Heading2=-3, Title=-63).
-# Looked up by this negative index rather than by name, because Styles.Item()
-# by name fails on a non-English Word UI where "Heading 1" is not the style's
-# actual name - the negative index is the one locale-independent handle Word
-# exposes for its built-in styles.
 function Set-PMWordStyleFont {
     param([Parameter(Mandatory)]$Style, [Parameter(Mandatory)][string]$Name, [double]$Size)
     $Style.Font.NameAscii = $Name
     try { $Style.Font.NameFarEast = $Name } catch { }
     $Style.Font.NameOther = $Name
     $Style.Font.NameBi    = $Name
-    if ($Size) { $Style.Font.Size = $Size }
+    if ($Size) { Set-PMFont $Style.Font -Size $Size }
+    $Style.Font.Color = 0
 }
 
-# Converts centimetres to points: Word's COM object model always measures
-# PageSetup and cell padding in points internally, regardless of what the
-# ruler displays, and the government standard below is written in cm.
-function ConvertTo-PMWordPoints {
-    param([Parameter(Mandatory)][double]$Cm)
-    return [math]::Round($Cm * 28.3465, 1)
+# First installed font of the preferred list. ponytail: no size rescale for
+# the non-Sarabun fallbacks; the text just runs a little larger.
+function Get-PMGovFont {
+    param([string]$Preferred)
+    try {
+        Add-Type -AssemblyName System.Drawing
+        $have = (New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name }
+        foreach ($f in @($Preferred, 'TH Sarabun New', 'TH SarabunPSK', 'Leelawadee UI', 'Tahoma')) {
+            if ($f -and $have -contains $f) {
+                if ($f -ne $Preferred) { Write-Warning "PMtools: font '$Preferred' is not installed; using '$f'." }
+                return $f
+            }
+        }
+    } catch { }
+    return $Preferred
 }
 
-# Appends one paragraph at the end of the document. Doc.Content is re-fetched
-# and re-collapsed on every call rather than carrying a cursor Range between
-# calls, because a Range captured before a table insert does not reliably
-# follow the document past it - re-deriving "the end" from Content each time
-# is what stayed correct through every shape of content this file inserts.
-#
-# Style/Size/Color take 0 as "leave the style's default alone" rather than
-# using Nullable<T> - passing a boxed Nullable[double] into Word's Font.Size
-# COM setter throws "Specified cast is not valid" once a real document (real
-# Thai text, several tables already inserted) is behind it, even though the
-# exact same assignment succeeds against a blank test document. That gap
-# between an isolated repro and the real data is what made this take a
-# instrumented run to actually catch, rather than reading the code. None of
-# these three ever have a legitimate reason to BE 0 (no wdBuiltinStyle index
-# is 0, no font shrinks to nothing, and black is what a range already renders
-# without an explicit color), so 0 costs nothing as the "unset" sentinel.
-#
-# -Tight is for a line that continues the one just written (an English
-# translation under its Thai line, the way .bi .en sits close under .th in
-# the HTML report) rather than starting a new block. The paragraph break
-# itself is never skipped - an earlier version skipped it to save the extra
-# gap and instead glued two languages into one run with no separator at all,
-# visible only once real bilingual text was rendered and the join fell mid-
-# word. Word's Normal style carries 8pt space-after by default, which reads
-# as a paragraph gap even between two single-line paragraphs; -Tight zeroes
-# that spacing on the new paragraph instead of removing the paragraph mark.
-function Add-PMWordParagraph {
+# Appends one paragraph and returns its range (covering the text). Direct
+# formatting is reset first so nothing leaks from the paragraph before.
+#   Align: 0 left, 1 centre, 2 right, 3 justify, 9 Thai distributed
+#   Parts: optional list of @{Text;Bold;Size} for mixed formatting in one line
+function Add-PMGovPara {
     param(
         [Parameter(Mandatory)]$Doc,
         [string]$Text = '',
-        [int]$Style = 0,
+        [object[]]$Parts,
+        [int]$Style = -1,
         [double]$Size = 0,
-        [int]$Color = 0,
         [switch]$Bold,
-        [switch]$Tight
+        [int]$Align = 0,
+        [double]$FirstIndentCm = 0,
+        [double]$LeftIndentCm = 0,
+        [double]$SpaceBefore = 0,
+        [double[]]$TabsCm = @(),
+        [switch]$KeepWithNext
     )
     $r = $Doc.Content; $r.Collapse(0) | Out-Null
     $r.InsertParagraphAfter()
     $r = $Doc.Content; $r.Collapse(0) | Out-Null
-    if ($Tight) { $r.ParagraphFormat.SpaceBefore = 0; $r.ParagraphFormat.SpaceAfter = 0 }
-    if ($Style -ne 0) { $r.Style = $Style }
-    if ($Size -ne 0)  { $r.Font.Size = $Size }
-    if ($Color -ne 0) { $r.Font.Color = $Color }
-    if ($Bold)        { $r.Font.Bold = -1 }
+    $r.Style = $Style
+    $r.ParagraphFormat.Reset()
+    $r.Font.Reset()
+    $pf = $r.ParagraphFormat
+    $pf.Alignment = $Align
+    if ($FirstIndentCm) { $pf.FirstLineIndent = ConvertTo-PMWordPoints $FirstIndentCm }
+    if ($LeftIndentCm)  { $pf.LeftIndent = ConvertTo-PMWordPoints $LeftIndentCm }
+    if ($SpaceBefore)   { $pf.SpaceBefore = $SpaceBefore }
+    if ($KeepWithNext)  { $pf.KeepWithNext = -1 }
+    foreach ($t in $TabsCm) { $pf.TabStops.Add((ConvertTo-PMWordPoints $t)) | Out-Null }
+
+    if ($Parts) { $Text = ($Parts | ForEach-Object { [string]$_.Text }) -join '' }
     $r.Text = $Text
+    if ($Size -ne 0) { Set-PMFont $r.Font -Size $Size }
+    if ($Bold) { Set-PMFont $r.Font -Bold $true }   # else keep the style's own (headings are bold)
+
+    if ($Parts) {
+        $pos = $r.Start
+        foreach ($p in $Parts) {
+            $len = ([string]$p.Text).Length
+            $sub = $Doc.Range($pos, $pos + $len)
+            if ($p.Size) { Set-PMFont $sub.Font -Size $p.Size }
+            Set-PMFont $sub.Font -Bold ([bool]$p.Bold)
+            $pos += $len
+        }
+    }
     return $r
 }
 
-# Fills one table cell with one paragraph per entry in $Lines (each a hash of
-# Text/Size/Bold/Color; only Text is required). A cell's Range.End sits past
-# the end-of-cell marker, so every line after the first must MoveEnd(-1)
-# before collapsing and inserting further text - skipping that silently
-# corrupts the table (an extra row, or text bleeding into the next cell)
-# rather than throwing, which is why every multi-line cell in this file goes
-# through this one checked helper instead of repeating the dance inline.
-#
-# The first version of the masthead hand-rolled this same sequence directly
-# against a sub-range of the cell instead of the cell's own Range, and a
-# stray trailing character from the first line ended up glued onto the last
-# line - found by rendering an actual document, not by inspecting the code.
-function Add-PMWordCellLines {
-    param([Parameter(Mandatory)]$Cell, [Parameter(Mandatory)][object[]]$Lines)
-
-    $first = $Lines[0]
-    $Cell.Range.Text = [string]$first.Text
-    if ($first.Size)  { $Cell.Range.Font.Size = $first.Size }
-    if ($first.Bold)  { $Cell.Range.Font.Bold = -1 }
-    if ($first.Color) { $Cell.Range.Font.Color = $first.Color }
-
-    for ($i = 1; $i -lt $Lines.Count; $i++) {
-        $ln = $Lines[$i]
-        $r = $Cell.Range
-        $r.MoveEnd(1, -1) | Out-Null   # wdCharacter = 1; step off the end-of-cell marker
-        $r.Collapse(0) | Out-Null      # wdCollapseEnd = 0
-        $r.InsertParagraphAfter()
-        $r.Collapse(0) | Out-Null
-        $r2 = $r.Duplicate
-        if ($ln.Size)  { $r2.Font.Size = $ln.Size }
-        if ($ln.Bold)  { $r2.Font.Bold = -1 } else { $r2.Font.Bold = 0 }
-        if ($ln.Color) { $r2.Font.Color = $ln.Color }
-        $r2.InsertAfter([string]$ln.Text)
-    }
-}
-
-# Thai on the first line, English smaller and grey on a second - the same
-# visual relationship Report.Html.ps1 gives .bi/.en. A thin wrapper over
-# Add-PMWordCellLines for the common two-line case used throughout the
-# result tables.
-function Set-PMWordCellBilingual {
+# Plain grid table from string rows. Widths in cm (null = autofit to page).
+function Add-PMGovTable {
     param(
-        [Parameter(Mandatory)]$Cell,
-        [string]$Th = '',
-        [string]$En = '',
-        [switch]$Bold
+        [Parameter(Mandatory)]$Doc,
+        [Parameter(Mandatory)][AllowEmptyString()][string[]]$Headers,
+        [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Rows,
+        [double[]]$WidthsCm,
+        [int[]]$CenterCols = @(),
+        [double]$Size = 14
     )
-    $lines = @(@{ Text = $Th; Bold = [bool]$Bold })
-    if (-not [string]::IsNullOrWhiteSpace($En)) {
-        $lines += @{ Text = $En; Size = 12; Color = $Script:PMDocxFaint }
-    }
-    Add-PMWordCellLines -Cell $Cell -Lines $lines
-}
-
-# Builds one check's data table (mirrors Get-PMResultTable in Report.Html.
-# ps1). $Result.Rows came through PM-Data.json, so rows are PSCustomObject,
-# not the hashtable New-PMRow builds in memory - PSCustomObject's bracket
-# indexer silently returns nothing for a real property (confirmed by testing
-# it directly; it does not throw, which would have been easier to notice),
-# so cell values are read with the dynamic dot form ($row.($col.Key)) instead.
-function New-PMDocxResultTable {
-    param([Parameter(Mandatory)]$Doc, [Parameter(Mandatory)]$Result, [double]$BodySize = 14)
-
-    if (-not $Result.Columns -or $Result.Columns.Count -eq 0) { return }
-
-    $cols = @($Result.Columns)
-    $rows = @($Result.Rows)
-    $statusCol = Get-PMText -Key 'ui.col.status'
-
     $r = $Doc.Content; $r.Collapse(0) | Out-Null
     $r.InsertParagraphAfter()
     $r = $Doc.Content; $r.Collapse(0) | Out-Null
+    $r.Style = -1; $r.ParagraphFormat.Reset(); $r.Font.Reset()
 
-    $nCols = $cols.Count + 1
-    $nRows = $rows.Count + 1
-    $tbl = $Doc.Tables.Add($r, $nRows, $nCols)
-    $tbl.Borders.Enable = -1
-    $tbl.Rows.AllowBreakAcrossPages = 0   # keep each row whole across a page break
-    $tbl.TopPadding = 4; $tbl.BottomPadding = 4; $tbl.LeftPadding = 8; $tbl.RightPadding = 8
-    $tbl.Range.Font.Size = $BodySize
-
-    for ($c = 0; $c -lt $cols.Count; $c++) {
-        Set-PMWordCellBilingual -Cell $tbl.Cell(1, $c + 1) -Th $cols[$c].Th -En $cols[$c].En -Bold
+    # One text insert + ConvertToTable instead of one COM call per cell (that
+    # took ~60s for a normal report). Tabs/newlines inside values would split
+    # cells, so they become spaces; [char]11 (Word line break) is kept.
+    $nC = $Headers.Count
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add((($Headers | ForEach-Object { ([string]$_) -replace '[\t\r\n]+', ' ' }) -join "`t"))
+    foreach ($row in $Rows) {
+        $cells = @($row)
+        $lines.Add(((0..($nC - 1)) | ForEach-Object { ([string]$cells[$_]) -replace '[\t\r\n]+', ' ' }) -join "`t")
     }
-    Set-PMWordCellBilingual -Cell $tbl.Cell(1, $nCols) -Th $statusCol.Th -En $statusCol.En -Bold
-    $tbl.Rows.Item(1).Shading.BackgroundPatternColor = $Script:PMDocxHead
-    $tbl.Rows.Item(1).HeadingFormat = -1   # repeats the header row when a table spans a page break
+    $r.Text = $lines -join "`r"
+    $t = $r.ConvertToTable(1, $lines.Count, $nC)   # wdSeparateByTabs
+    $t.Borders.Enable = -1
+    Set-PMFont $t.Range.Font -Size $Size
+    $t.Range.ParagraphFormat.SpaceBefore = 0
+    $t.TopPadding = 1; $t.BottomPadding = 1; $t.LeftPadding = 4; $t.RightPadding = 4
+    $t.Rows.AllowBreakAcrossPages = 0
 
-    for ($i = 0; $i -lt $rows.Count; $i++) {
-        $row = $rows[$i]
-        $rowStatus = [string]$row._RowStatus
-        $wRow = $i + 2
+    $hdr = $t.Rows.Item(1)
+    Set-PMFont $hdr.Range.Font -Bold $true
+    $hdr.Range.ParagraphFormat.Alignment = 1
+    $hdr.Shading.BackgroundPatternColor = Get-PMWordColor 217 217 217
+    $hdr.HeadingFormat = -1
 
-        for ($c = 0; $c -lt $cols.Count; $c++) {
-            $key   = $cols[$c].Key
-            $value = $row.($key)
-            $enVal = $row.($key + 'En')
-            if (-not [string]::IsNullOrWhiteSpace([string]$enVal)) {
-                Set-PMWordCellBilingual -Cell $tbl.Cell($wRow, $c + 1) -Th ([string]$value) -En ([string]$enVal)
-            }
-            else {
-                $tbl.Cell($wRow, $c + 1).Range.Text = [string]$value
-            }
-        }
-
-        if (-not [string]::IsNullOrWhiteSpace($rowStatus)) {
-            $t = Get-PMText -Key "status.$($rowStatus.ToUpper())"
-            $sc = Get-PMDocxStatusColor -Status $rowStatus
-            $badgeCell = $tbl.Cell($wRow, $nCols)
-            Set-PMWordCellBilingual -Cell $badgeCell -Th $t.Th -En $t.En
-            $badgeCell.Range.Font.Color = $sc.FG
-            if ($rowStatus.ToUpper() -in @('WARN', 'CRIT', 'ERROR')) {
-                $tbl.Rows.Item($wRow).Shading.BackgroundPatternColor = $sc.BG
-            }
-        }
+    foreach ($c in $CenterCols) {
+        for ($i = 2; $i -le $lines.Count; $i++) { $t.Cell($i, $c + 1).Range.ParagraphFormat.Alignment = 1 }
     }
+
+    if ($WidthsCm) {
+        for ($c = 0; $c -lt $nC; $c++) { $t.Columns.Item($c + 1).Width = ConvertTo-PMWordPoints $WidthsCm[$c] }
+    }
+    else {
+        $t.AutoFitBehavior(1)   # wdAutoFitContent
+        $t.AutoFitBehavior(2)   # wdAutoFitWindow
+    }
+    return $t
 }
 
 function New-PMDocxReport {
     param(
         [Parameter(Mandatory)][object[]]$Results,
         [Parameter(Mandatory)][object]$Meta,
-        [Parameter(Mandatory)][string]$Path
+        [string]$Path,      # .docx to write (optional)
+        [string]$PdfPath    # .pdf to write (optional)
     )
+    if (-not $Path -and -not $PdfPath) { throw 'New-PMDocxReport: give -Path and/or -PdfPath.' }
 
-    $cfg  = $Meta.Config
-    $date = Format-PMDateTime -Date $Meta.GeneratedAt
+    $cfg = $Meta.Config
+    function GS([string]$k, $d = '') { $v = Get-PMSetting -Path "GovDoc.$k" -Default $d; if ($null -eq $v) { $d } else { $v } }
+    $thaiDigits = [bool](GS 'ThaiDigits' $true)
+    function TD([string]$s) { if ($thaiDigits) { ConvertTo-PMThaiDigit $s } else { $s } }
+    function TX([string]$k, [object[]]$v) { (Get-PMText -Key $k -Values $v).Th }
+    $dots = '....................................................'
+
+    $font     = Get-PMGovFont -Preferred ([string](GS 'FontName' 'TH Sarabun New'))
+    $maxRows  = [int](GS 'MaxDetailRows' 5)
+    $host_    = [string]$Meta.Hostname
+    $genAt    = [datetime]$Meta.GeneratedAt
+    $dateTh   = Format-PMThaiDate -Date $genAt -ThaiDigits:$thaiDigits
+
+    $agency = [string](GS 'Agency')
+    if (-not $agency) { $agency = (@([string]$cfg.Organization.NameTh, [string]$cfg.Organization.DepartmentTh) | Where-Object { $_ }) -join ' ' }
+    $subject = [string](GS 'Subject')
+    if (-not $subject) { $subject = TX 'gov.subjectDefault' @($host_) }
+    $sysName = [string]$cfg.Report.SystemNameTh
+    $sysPart = if ($sysName) { TX 'gov.systemSuffix' @($sysName) } else { '' }
 
     $counts = @{ OK = 0; WARN = 0; CRIT = 0; INFO = 0; ERROR = 0 }
-    foreach ($res in $Results) { $counts[$res.Status] = $counts[$res.Status] + 1 }
+    foreach ($res in $Results) { $counts[(Get-PMReportStatus -Result $res)]++ }   # brief items count as INFO
+    $verdictKey = if ($counts.CRIT + $counts.ERROR -gt 0) { 'crit' } elseif ($counts.WARN -gt 0) { 'warn' } else { 'ok' }
 
-    # Font sizes, all anchored to the 16pt body size the government standard
-    # sets for TH Sarabun - see the size table in docs/TECHNICAL.md. Table text
-    # runs one step down from body (14) so a wide result table still fits the
-    # page without shrinking to the point of looking like a footnote; the
-    # bilingual "En" line under each Thai line runs one step down again.
-    $szBody      = 16
-    $szHead1     = 22
-    $szHead2     = 18
-    $szMastOrg   = 16
-    $szMastTitle = 24
-    $szTile      = 24
-    $szTileLabel = 13
-    $szSecondary = 14
-    $szFooter    = 12
-
-    $word = $null
-    $doc  = $null
+    $szBody = 16; $szTable = 14
+    $word = $null; $doc = $null
     try {
         try { $word = New-Object -ComObject Word.Application }
-        catch { throw "Microsoft Word could not be started. This tool needs Word installed on the machine it runs on: $($_.Exception.Message)" }
-
+        catch { throw "Microsoft Word could not be started (Word must be installed): $($_.Exception.Message)" }
         $word.Visible = $false
+        $word.DisplayAlerts = 0
         $doc = $word.Documents.Add()
 
-        # Thai government document standard (Regulation of the Office of the
-        # Prime Minister on Correspondence Work, B.E. 2526, and the printing
-        # manual issued under it): left 3cm, right 2cm, top/bottom 2.5cm, TH
-        # Sarabun family at 16pt. Sourced from that manual, not guessed.
-        $doc.PageSetup.LeftMargin   = ConvertTo-PMWordPoints 3
-        $doc.PageSetup.RightMargin  = ConvertTo-PMWordPoints 2
-        $doc.PageSetup.TopMargin    = ConvertTo-PMWordPoints 2.5
-        $doc.PageSetup.BottomMargin = ConvertTo-PMWordPoints 2.5
+        # ---------- page setup ----------
+        $ps = $doc.PageSetup
+        $ps.PaperSize    = 7   # wdPaperA4
+        $ps.TopMargin    = ConvertTo-PMWordPoints 2.5
+        $ps.BottomMargin = ConvertTo-PMWordPoints 2
+        $ps.LeftMargin   = ConvertTo-PMWordPoints 3
+        $ps.RightMargin  = ConvertTo-PMWordPoints 2
+        $ps.HeaderDistance = ConvertTo-PMWordPoints 1.2
+        $ps.DifferentFirstPageHeaderFooter = -1
 
-        Set-PMWordStyleFont -Style $doc.Styles.Item(-1) -Name 'TH Sarabun New' -Size $szBody
-        # The standard's "Before 6 pt." convention (space before a new block,
-        # no space after) replaces Word's own Normal-style default of 8pt
-        # space-after, which read as an odd, slightly uneven gap once the
-        # body text grew to 16pt. -Tight (see Add-PMWordParagraph) zeroes
-        # both for a bilingual line that should hug the one above it.
-        $doc.Styles.Item(-1).ParagraphFormat.SpaceBefore = 6
-        $doc.Styles.Item(-1).ParagraphFormat.SpaceAfter  = 0
-
-        Set-PMWordStyleFont -Style $doc.Styles.Item(-2) -Name 'TH Sarabun New' -Size $szHead1
-        Set-PMWordStyleFont -Style $doc.Styles.Item(-3) -Name 'TH Sarabun New' -Size $szHead2
-        $doc.Styles.Item(-2).Font.Bold  = -1
-        $doc.Styles.Item(-2).Font.Color = $Script:PMDocxNavy
-        $doc.Styles.Item(-3).Font.Bold  = -1
-        $doc.Styles.Item(-3).Font.Color = $Script:PMDocxNavy
-
-        # ---------- masthead ----------
-        $orgTh = [string]$cfg.Organization.NameTh
-        $orgEn = [string]$cfg.Organization.NameEn
-        $title = Get-PMText -Key 'ui.reportTitle'
-        $sub   = Get-PMText -Key 'ui.reportSubtitle'
-
-        $r = $Doc.Content; $r.Collapse(0) | Out-Null
-        $mast = $doc.Tables.Add($r, 1, 1)
-        $mast.Borders.Enable = 0
-        $mcell = $mast.Cell(1, 1)
-        $mcell.Shading.BackgroundPatternColor = $Script:PMDocxNavy
-        $mcell.TopPadding = 18; $mcell.BottomPadding = 18
-        $mcell.LeftPadding = 22; $mcell.RightPadding = 22
-        $white = Get-PMWordColor 255 255 255
-
-        $mastLines = New-Object System.Collections.Generic.List[object]
-        if (-not [string]::IsNullOrWhiteSpace($orgTh)) {
-            $orgLine = $orgTh
-            if (-not [string]::IsNullOrWhiteSpace($orgEn)) { $orgLine += ' / ' + $orgEn }
-            $mastLines.Add(@{ Text = $orgLine; Size = $szMastOrg; Color = $white })
+        $normal = $doc.Styles.Item(-1)
+        Set-PMWordStyleFont -Style $normal -Name $font -Size $szBody
+        $normal.ParagraphFormat.SpaceBefore = 0
+        $normal.ParagraphFormat.SpaceAfter  = 0
+        $normal.ParagraphFormat.LineSpacingRule = 0   # single
+        foreach ($h in @(@(-2, 18), @(-3, 16))) {
+            $st = $doc.Styles.Item($h[0])
+            Set-PMWordStyleFont -Style $st -Name $font -Size $h[1]
+            Set-PMFont $st.Font -Bold $true
+            $st.ParagraphFormat.SpaceBefore = 12
+            $st.ParagraphFormat.SpaceAfter  = 3
+            $st.ParagraphFormat.LeftIndent = 0
         }
-        $mastLines.Add(@{ Text = $title.Th; Size = $szMastTitle; Bold = $true; Color = $white })
-        $mastLines.Add(@{ Text = ($title.En + ' - ' + $sub.En); Size = $szBody; Color = $white })
-        Add-PMWordCellLines -Cell $mcell -Lines $mastLines
+        foreach ($hf in @(-32, -33)) { try { Set-PMWordStyleFont -Style $doc.Styles.Item($hf) -Name $font -Size $szBody } catch { } }
 
-        # ---------- meta grid ----------
-        $metaRows = New-Object System.Collections.Generic.List[object]
-        $metaRows.Add(@{ K = 'ui.hostname'; Th = $Meta.Hostname; En = '' })
-        if (-not [string]::IsNullOrWhiteSpace([string]$cfg.Report.SystemNameTh)) {
-            $metaRows.Add(@{ K = 'ui.systemName'; Th = [string]$cfg.Report.SystemNameTh; En = [string]$cfg.Report.SystemNameEn })
-        }
-        if (-not [string]::IsNullOrWhiteSpace([string]$cfg.Organization.DepartmentTh)) {
-            $metaRows.Add(@{ K = 'ui.department'; Th = [string]$cfg.Organization.DepartmentTh; En = [string]$cfg.Organization.DepartmentEn })
-        }
-        $metaRows.Add(@{ K = 'ui.checkDate'; Th = $date.Th; En = $date.En })
-        if (-not [string]::IsNullOrWhiteSpace([string]$cfg.Report.PreparedBy)) {
-            $metaRows.Add(@{ K = 'ui.preparedBy'; Th = [string]$cfg.Report.PreparedBy; En = '' })
-        }
+        # page number "- n -" top centre, pages 2+ (first page header stays empty)
+        $hr = $doc.Sections.Item(1).Headers.Item(1).Range   # wdHeaderFooterPrimary
+        $hr.Text = '-  -'
+        $hr.ParagraphFormat.Alignment = 1
+        $at = $hr.Duplicate; $at.SetRange($hr.Start + 2, $hr.Start + 2)
+        $fieldCode = if ($thaiDigits) { 'PAGE \* ThaiArabic' } else { 'PAGE' }
+        $at.Fields.Add($at, -1, $fieldCode, $false) | Out-Null
 
-        $r = $Doc.Content; $r.Collapse(0) | Out-Null
-        $r.InsertParagraphAfter()
-        $r = $Doc.Content; $r.Collapse(0) | Out-Null
-        $mg = $doc.Tables.Add($r, $metaRows.Count, 2)
-        $mg.Borders.Enable = -1
-        $mg.Rows.AllowBreakAcrossPages = 0
-        $mg.TopPadding = 4; $mg.BottomPadding = 4; $mg.LeftPadding = 8; $mg.RightPadding = 8
-        # Wide enough for the longest bilingual label ("Assessment Date /
-        # Server" and its Thai counterpart) at 16pt without wrapping badly.
-        $mg.Columns.Item(1).Width = ConvertTo-PMWordPoints 5.5
-        for ($i = 0; $i -lt $metaRows.Count; $i++) {
-            $m = $metaRows[$i]
-            $lab = Get-PMText -Key $m.K
-            Set-PMWordCellBilingual -Cell $mg.Cell($i + 1, 1) -Th $lab.Th -En $lab.En -Bold
-            $mg.Cell($i + 1, 1).Shading.BackgroundPatternColor = $Script:PMDocxHead
-            Set-PMWordCellBilingual -Cell $mg.Cell($i + 1, 2) -Th ([string]$m.Th) -En ([string]$m.En)
-        }
-
-        # ---------- executive summary ----------
-        Add-PMWordParagraph -Doc $doc -Style (-2) -Text ((Get-PMText -Key 'ui.summaryHeading').Th + ' / ' + (Get-PMText -Key 'ui.summaryHeading').En) | Out-Null
-
-        $r = $Doc.Content; $r.Collapse(0) | Out-Null
-        $r.InsertParagraphAfter()
-        $r = $Doc.Content; $r.Collapse(0) | Out-Null
-        $shown = @('CRIT', 'WARN', 'OK', 'INFO', 'ERROR') | Where-Object { $counts[$_] -gt 0 -or ($_ -ne 'ERROR' -and $_ -ne 'INFO') }
-        $tiles = $doc.Tables.Add($r, 2, $shown.Count)
-        $tiles.Borders.Enable = -1
-        $tiles.Rows.AllowBreakAcrossPages = 0
-        $tiles.TopPadding = 6; $tiles.BottomPadding = 6; $tiles.LeftPadding = 6; $tiles.RightPadding = 6
-        for ($i = 0; $i -lt $shown.Count; $i++) {
-            $s = $shown[$i]
-            $lab = Get-PMText -Key "status.$s"
-            $sc = Get-PMDocxStatusColor -Status $s
-            Set-PMWordCellBilingual -Cell $tiles.Cell(1, $i + 1) -Th ([string]$counts[$s]) -Bold
-            $tiles.Cell(1, $i + 1).Range.Font.Size = $szTile
-            $tiles.Cell(1, $i + 1).Range.Font.Color = $sc.FG
-            $tiles.Cell(1, $i + 1).Shading.BackgroundPatternColor = $sc.BG
-            Set-PMWordCellBilingual -Cell $tiles.Cell(2, $i + 1) -Th $lab.Th -En $lab.En
-            $tiles.Cell(2, $i + 1).Range.Font.Size = $szTileLabel
-        }
-
-        $total = $Results.Count
-        if ($counts.CRIT -gt 0 -or $counts.ERROR -gt 0) {
-            $verdict = Get-PMText -Key 'ui.overall.crit' -Values @(($counts.CRIT + $counts.ERROR), $counts.WARN, $total)
-        }
-        elseif ($counts.WARN -gt 0) {
-            $verdict = Get-PMText -Key 'ui.overall.warn' -Values @($counts.WARN, $total)
+        # ---------- ????????????? ----------
+        $title = TX 'gov.memoTitle'
+        $logo  = [string](GS 'LogoPath')
+        $first = $doc.Paragraphs.Item(1).Range
+        $first.Style = -1
+        if ($logo -and (Test-Path -LiteralPath $logo)) {
+            $first.ParagraphFormat.TabStops.Add((ConvertTo-PMWordPoints 8), 1) | Out-Null   # centre tab
+            $first.Text = "`t" + $title
+            Set-PMFont $first.Font -Size 29 -Bold $true
+            $pic = $doc.InlineShapes.AddPicture((Resolve-Path -LiteralPath $logo).Path, $false, $true, $doc.Range($first.Start, $first.Start))
+            $pic.LockAspectRatio = -1
+            $pic.Height = ConvertTo-PMWordPoints 1.5
         }
         else {
-            $verdict = Get-PMText -Key 'ui.overall.ok' -Values @($total)
-        }
-        Add-PMWordParagraph -Doc $doc -Text $verdict.Th -Bold -Color $Script:PMDocxNavy | Out-Null
-        Add-PMWordParagraph -Doc $doc -Text $verdict.En -Size $szSecondary -Color $Script:PMDocxMuted -Tight | Out-Null
-
-        if (-not $Meta.IsAdmin) {
-            $w = Get-PMText -Key 'ui.notAdminWarning'
-            $sc = Get-PMDocxStatusColor -Status 'WARN'
-            Add-PMWordParagraph -Doc $doc -Text ($w.Th + ' / ' + $w.En) -Color $sc.FG | Out-Null
+            $first.Text = $title
+            Set-PMFont $first.Font -Size 29 -Bold $true
+            $first.ParagraphFormat.Alignment = 1
         }
 
-        # ---------- overview ----------
-        Add-PMWordParagraph -Doc $doc -Style (-2) -Text ((Get-PMText -Key 'ui.overviewHeading').Th + ' / ' + (Get-PMText -Key 'ui.overviewHeading').En) | Out-Null
+        $lbl = 20
+        function Val([string]$v) { if ($v) { $v } else { $dots } }
+        Add-PMGovPara -Doc $doc -SpaceBefore 6 -Parts @(
+            @{ Text = (TX 'gov.agency') + '  '; Bold = $true; Size = $lbl },
+            @{ Text = (Val $agency) }) | Out-Null
+        Add-PMGovPara -Doc $doc -TabsCm @(8) -Parts @(
+            @{ Text = (TX 'gov.docNo') + '  '; Bold = $true; Size = $lbl },
+            @{ Text = (Val (TD ([string](GS 'DocNumber')))) + "`t" },
+            @{ Text = (TX 'gov.date') + '  '; Bold = $true; Size = $lbl },
+            @{ Text = $dateTh }) | Out-Null
+        Add-PMGovPara -Doc $doc -Parts @(
+            @{ Text = (TX 'gov.subject') + '  '; Bold = $true; Size = $lbl },
+            @{ Text = $subject }) | Out-Null
+        Add-PMGovPara -Doc $doc -SpaceBefore 12 -Text ((TX 'gov.to') + '  ' + (Val ([string](GS 'To')))) | Out-Null
+        Add-PMGovPara -Doc $doc -SpaceBefore 6 -Text (TD (TX 'gov.attachment')) | Out-Null
 
-        $r = $Doc.Content; $r.Collapse(0) | Out-Null
-        $r.InsertParagraphAfter()
-        $r = $Doc.Content; $r.Collapse(0) | Out-Null
-        $ov = $doc.Tables.Add($r, $Results.Count + 1, 3)
-        $ov.Borders.Enable = -1
-        $ov.Rows.AllowBreakAcrossPages = 0
-        $ov.TopPadding = 4; $ov.BottomPadding = 4; $ov.LeftPadding = 8; $ov.RightPadding = 8
-        $ov.Range.Font.Size = $szSecondary
-        foreach ($pair in @(@(1, 'ui.col.topic'), @(2, 'ui.col.status'), @(3, 'ui.col.summary'))) {
-            $c = Get-PMText -Key $pair[1]
-            Set-PMWordCellBilingual -Cell $ov.Cell(1, $pair[0]) -Th $c.Th -En $c.En -Bold
+        $p1 = TX 'gov.para1' @($agency, $host_, $sysPart, $dateTh, (TD ([string]$Results.Count)))
+        $p2 = TX 'gov.para2' @((TD ([string]$counts.OK)), (TD ([string]$counts.WARN)), (TD ([string]$counts.CRIT)), (TD ([string]$counts.ERROR)), (TX "gov.verdict.$verdictKey"))
+        foreach ($p in @($p1, $p2, (TX 'gov.para3'))) {
+            Add-PMGovPara -Doc $doc -Text $p -Align 9 -FirstIndentCm 2.5 -SpaceBefore 6 | Out-Null
         }
-        $ov.Rows.Item(1).Shading.BackgroundPatternColor = $Script:PMDocxHead
-        $ov.Rows.Item(1).HeadingFormat = -1
+
+        # signature (memo): centred block on the right half
+        Add-PMGovPara -Doc $doc -Text '' | Out-Null
+        Add-PMGovPara -Doc $doc -Text '' | Out-Null
+        $signer = [string](GS 'SignerName'); if (-not $signer) { $signer = [string]$cfg.Report.PreparedBy }
+        foreach ($line in @((TX 'gov.signLine'), ('(' + (Val $signer) + ')'), ((TX 'gov.position') + ' ' + (Val ([string](GS 'SignerPosition')))))) {
+            Add-PMGovPara -Doc $doc -Text $line -Align 1 -LeftIndentCm 7 | Out-Null
+        }
+
+        # ---------- attached report ----------
+        $r = $doc.Content; $r.Collapse(0) | Out-Null
+        $r.InsertBreak(7)   # wdPageBreak
+        Add-PMGovPara -Doc $doc -Text (TX 'gov.reportTitle') -Align 1 -Size 20 -Bold | Out-Null
+        Add-PMGovPara -Doc $doc -Text (TX 'gov.reportSub' @($host_, $dateTh)) -Align 1 | Out-Null
+        if ($agency) { Add-PMGovPara -Doc $doc -Text $agency -Align 1 | Out-Null }
+
+        # 1. summary
+        Add-PMGovPara -Doc $doc -Style (-2) -Text (TD (TX 'gov.sec.summary')) -KeepWithNext | Out-Null
+        $rows = @()
         for ($i = 0; $i -lt $Results.Count; $i++) {
             $res = $Results[$i]
-            $wRow = $i + 2
-            Set-PMWordCellBilingual -Cell $ov.Cell($wRow, 1) -Th $res.TitleTh -En $res.TitleEn
-            $t = Get-PMText -Key "status.$($res.Status)"
-            $sc = Get-PMDocxStatusColor -Status $res.Status
-            Set-PMWordCellBilingual -Cell $ov.Cell($wRow, 2) -Th $t.Th -En $t.En
-            $ov.Cell($wRow, 2).Range.Font.Color = $sc.FG
-            if ($res.Status -in @('WARN', 'CRIT', 'ERROR')) { $ov.Rows.Item($wRow).Shading.BackgroundPatternColor = $sc.BG }
-            Set-PMWordCellBilingual -Cell $ov.Cell($wRow, 3) -Th $res.SummaryTh -En $res.SummaryEn
+            $rows += , @((TD ([string]($i + 1))), $res.TitleTh, (TX "gov.status.$(Get-PMReportStatus -Result $res)"), $res.SummaryTh)
         }
+        $tbl = Add-PMGovTable -Doc $doc -Headers @((TX 'gov.col.no'), (TX 'gov.col.topic'), (TX 'gov.col.result'), (TX 'gov.col.note')) `
+            -Rows $rows -WidthsCm @(1.4, 4.8, 2.6, 7.2) -CenterCols @(0, 2) -Size $szTable
+        for ($i = 0; $i -lt $Results.Count; $i++) {
+            if ((Get-PMReportStatus -Result $Results[$i]) -in @('WARN', 'CRIT', 'ERROR')) { Set-PMFont $tbl.Cell($i + 2, 3).Range.Font -Bold $true }
+        }
+        Add-PMGovPara -Doc $doc -SpaceBefore 6 -Text (TD (TX 'gov.countLine' @($Results.Count, $counts.OK, $counts.WARN, $counts.CRIT, $counts.ERROR, $counts.INFO))) | Out-Null
+        if (-not $Meta.IsAdmin) { Add-PMGovPara -Doc $doc -Size $szTable -Text (TX 'ui.notAdminWarning') | Out-Null }
 
-        # ---------- recommendations ----------
-        # Same gate as the HTML report: Report.ShowRecommendations in
-        # settings.json. Findings are always present in PM-Data.json
-        # regardless, so nothing is lost by the gate being off.
-        if (Get-PMSetting -Path 'Report.ShowRecommendations' -Default $false) {
-            $sevRank = @{ 'CRIT' = 0; 'ERROR' = 1; 'WARN' = 2; 'INFO' = 3 }
-            $findings = New-Object System.Collections.Generic.List[object]
-            foreach ($res in $Results) {
-                foreach ($f in $res.Findings) {
-                    if ($null -eq $f) { continue }
-                    $findings.Add([pscustomobject]@{
-                        Severity = $f.Severity; Th = $f.Th; En = $f.En
-                        TitleTh = $res.TitleTh; Rank = $sevRank[[string]$f.Severity]
-                    })
-                }
-            }
-            $sorted = @($findings | Sort-Object Rank, TitleTh)
+        # 2. details: summary line per item; table only for flagged rows (and SYSTEM)
+        Add-PMGovPara -Doc $doc -Style (-2) -Text (TD (TX 'gov.sec.detail')) -KeepWithNext | Out-Null
+        for ($i = 0; $i -lt $Results.Count; $i++) {
+            $res = $Results[$i]
+            Add-PMGovPara -Doc $doc -Style (-3) -KeepWithNext -Text ((TD "2.$($i + 1) ") + $res.TitleTh + ' : ' + (TX "gov.status.$(Get-PMReportStatus -Result $res)")) | Out-Null
+            if ($res.SummaryTh) { Add-PMGovPara -Doc $doc -Text $res.SummaryTh -Align 9 -FirstIndentCm 1.25 | Out-Null }
 
-            Add-PMWordParagraph -Doc $doc -Style (-2) -Text ((Get-PMText -Key 'ui.recoHeading').Th + ' / ' + (Get-PMText -Key 'ui.recoHeading').En) | Out-Null
-            if ($sorted.Count -eq 0) {
-                $n = Get-PMText -Key 'ui.recoNone'
-                Add-PMWordParagraph -Doc $doc -Text ($n.Th + ' / ' + $n.En) -Color $Script:PMDocxMuted | Out-Null
-            }
-            else {
-                for ($i = 0; $i -lt $sorted.Count; $i++) {
-                    $f = $sorted[$i]
-                    $t = Get-PMText -Key "status.$($f.Severity)"
-                    $sc = Get-PMDocxStatusColor -Status $f.Severity
-                    Add-PMWordParagraph -Doc $doc -Text ("$($i + 1). [$($t.Th)] $($f.TitleTh)") -Bold -Color $sc.FG | Out-Null
-                    Add-PMWordParagraph -Doc $doc -Text $f.Th | Out-Null
-                    Add-PMWordParagraph -Doc $doc -Text $f.En -Size $szSecondary -Color $Script:PMDocxFaint -Tight | Out-Null
-                }
+            if (Test-PMBriefCheck -Id $res.Id) { continue }   # reference only: summary line, no table
+            $cols = @($res.Columns)
+            if ($cols.Count -eq 0) { continue }
+            $all = @($res.Rows | Where-Object { $null -ne $_ })
+            $pick = if ($res.Id -eq 'SYSTEM') { $all } else { @($all | Where-Object { [string]$_._RowStatus -in @('WARN', 'CRIT', 'ERROR') }) }
+            if ($pick.Count -eq 0) { continue }
+            $limit = if ($res.Id -eq 'SYSTEM') { $pick.Count } else { $maxRows }
+            $shown = @($pick | Select-Object -First $limit)
+
+            $hdrs = @($cols | ForEach-Object { [string]$_.Th })
+            $data = @()
+            foreach ($row in $shown) { $data += , @($cols | ForEach-Object { [string]$row.($_.Key) }) }
+            $size = if ($cols.Count -gt 5) { 12 } else { $szTable }
+            Add-PMGovTable -Doc $doc -Headers $hdrs -Rows $data -Size $size | Out-Null
+            if ($pick.Count -gt $limit) {
+                Add-PMGovPara -Doc $doc -Size $szTable -Text (TD (TX 'gov.moreRows' @($pick.Count - $limit))) | Out-Null
             }
         }
 
-        # ---------- details ----------
-        Add-PMWordParagraph -Doc $doc -Style (-2) -Text ((Get-PMText -Key 'ui.detailHeading').Th + ' / ' + (Get-PMText -Key 'ui.detailHeading').En) | Out-Null
-
-        foreach ($res in $Results) {
-            $t = Get-PMText -Key "status.$($res.Status)"
-            $sc = Get-PMDocxStatusColor -Status $res.Status
-            Add-PMWordParagraph -Doc $doc -Style (-3) -Text ("$($res.TitleTh) ($($res.TitleEn)) - $($t.Th) / $($t.En)") | Out-Null
-            $doc.Content.Paragraphs.Last.Range.Font.Color = $sc.FG
-
-            if (-not [string]::IsNullOrWhiteSpace($res.SummaryTh)) {
-                Add-PMWordParagraph -Doc $doc -Text $res.SummaryTh | Out-Null
-                if (-not [string]::IsNullOrWhiteSpace($res.SummaryEn)) {
-                    Add-PMWordParagraph -Doc $doc -Text $res.SummaryEn -Size $szSecondary -Color $Script:PMDocxFaint -Tight | Out-Null
-                }
-            }
-
-            if ($res.Chart) {
-                $note = Get-PMText -Key 'ui.docxChartNote'
-                Add-PMWordParagraph -Doc $doc -Text $note.Th -Size $szSecondary -Color $Script:PMDocxFaint | Out-Null
-            }
-
-            if ($res.Rows -and $res.Rows.Count -gt 0) {
-                New-PMDocxResultTable -Doc $doc -Result $res -BodySize $szSecondary
-            }
-            else {
-                $n = Get-PMText -Key 'ui.noRows'
-                Add-PMWordParagraph -Doc $doc -Text ($n.Th + ' / ' + $n.En) -Size $szSecondary -Color $Script:PMDocxFaint | Out-Null
+        # 3. recommendations: one row per (item, severity), repeats folded
+        Add-PMGovPara -Doc $doc -Style (-2) -Text (TD (TX 'gov.sec.reco')) -KeepWithNext | Out-Null
+        $rank = @{ CRIT = 0; ERROR = 1; WARN = 2 }
+        $groups = @()
+        foreach ($res in @($Results | Where-Object { -not (Test-PMBriefCheck -Id $_.Id) })) {
+            $fs = @($res.Findings | Where-Object { $_ -and $rank.ContainsKey([string]$_.Severity) })
+            foreach ($g in ($fs | Group-Object Severity)) {
+                $text = [string]$g.Group[0].Th
+                if ($g.Count -gt 1) { $text += ' ' + (TD (TX 'gov.sameMore' @($g.Count - 1))) }
+                $groups += [pscustomobject]@{ Rank = $rank[$g.Name]; Sev = $g.Name; Title = $res.TitleTh; Text = $text }
             }
         }
+        $groups = @($groups | Sort-Object Rank)
+        if ($groups.Count -eq 0) {
+            Add-PMGovPara -Doc $doc -Text (TX 'gov.recoNone') -FirstIndentCm 1.25 | Out-Null
+        }
+        else {
+            $rows = @()
+            for ($i = 0; $i -lt $groups.Count; $i++) {
+                $g = $groups[$i]
+                $rows += , @((TD ([string]($i + 1))), $g.Title, $g.Text, (TD (TX "gov.urgency.$($g.Sev)")))
+            }
+            Add-PMGovTable -Doc $doc -Headers @((TX 'gov.col.no'), (TX 'gov.col.topic'), (TX 'gov.col.issue'), (TX 'gov.col.urgency')) `
+                -Rows $rows -WidthsCm @(1.4, 3.6, 8.4, 2.6) -CenterCols @(0, 3) -Size $szTable | Out-Null
+        }
 
-        # ---------- footer ----------
-        $foot = Get-PMText -Key 'ui.generatedFooter' -Values @($Meta.ToolVersion, $date.Th, $Meta.DurationSec)
-        Add-PMWordParagraph -Doc $doc -Text $foot.Th -Size $szFooter -Color $Script:PMDocxFaint | Out-Null
+        # signatures: prepared by / approved by, side by side, borderless
+        Add-PMGovPara -Doc $doc -Text '' | Out-Null
+        $approver = [string](GS 'ApproverName')
+        $r = $doc.Content; $r.Collapse(0) | Out-Null
+        $r.InsertParagraphAfter()
+        $r = $doc.Content; $r.Collapse(0) | Out-Null
+        $r.Style = -1; $r.ParagraphFormat.Reset(); $r.Font.Reset()
+        $sig = $doc.Tables.Add($r, 1, 2)
+        $sig.Borders.Enable = 0
+        $sig.Rows.AllowBreakAcrossPages = 0
+        $cellText = @(
+            @((TX 'gov.signLine'), ('(' + (Val $signer) + ')'), ((TX 'gov.position') + ' ' + (Val ([string](GS 'SignerPosition')))), (TX 'gov.signPrepared')),
+            @((TX 'gov.signLine'), ('(' + (Val $approver) + ')'), ((TX 'gov.position') + ' ' + (Val ([string](GS 'ApproverPosition')))), (TX 'gov.signApproved')))
+        for ($c = 0; $c -lt 2; $c++) { $sig.Cell(1, $c + 1).Range.Text = $cellText[$c] -join "`r" }
+        $sig.Range.ParagraphFormat.Alignment = 1
+        Set-PMFont $sig.Range.Font -Size $szBody
 
-        $outDir = Split-Path -Parent $Path
-        if ($outDir -and -not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
+        Add-PMGovPara -Doc $doc -SpaceBefore 18 -Size 12 -Text (TX 'gov.footer' @($Meta.ToolVersion)) | Out-Null
 
-        # wdFormatDocumentDefault = 16 (.docx)
-        $doc.SaveAs([ref]$Path, [ref]16)
+        foreach ($out in @($Path, $PdfPath)) {
+            if (-not $out) { continue }
+            $dir = Split-Path -Parent $out
+            if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        }
+        if ($Path) {
+            # Embed fonts (full, not subset) so the .docx stays editable on a PC without TH Sarabun.
+            $doc.EmbedTrueTypeFonts = -1
+            $doc.SaveSubsetFonts = 0
+            $doc.SaveAs([ref]$Path, [ref]16)   # wdFormatDocumentDefault
+        }
+        if ($PdfPath) { $doc.ExportAsFixedFormat($PdfPath, 17) }   # wdExportFormatPDF
     }
     finally {
         if ($doc)  { $doc.Close([ref]0); [Runtime.Interopservices.Marshal]::ReleaseComObject($doc) | Out-Null }
