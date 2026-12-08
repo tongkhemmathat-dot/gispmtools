@@ -87,7 +87,7 @@ if ([string]::IsNullOrWhiteSpace($ConfigDir))  { $ConfigDir  = Join-Path $PMRoot
 Initialize-PMCore -ConfigDir $ConfigDir
 Set-PMOutputRoot -Path $OutputRoot
 
-$toolVersion = [string](Get-PMSetting -Path 'Report.ToolVersion' -Default '1.7.15')
+$toolVersion = [string](Get-PMSetting -Path 'Report.ToolVersion' -Default '1.7.16')
 
 Write-PMLog ""
 Write-PMLog "PMtools $toolVersion - Preventive Maintenance assessment" -Level Step
@@ -280,7 +280,7 @@ $html     = New-PMHtmlReport -Results $results -Meta $meta
 
 # --- console summary --------------------------------------------------------
 $counts = @{ OK = 0; WARN = 0; CRIT = 0; INFO = 0; ERROR = 0 }
-foreach ($r in $results) { $counts[$r.Status] = $counts[$r.Status] + 1 }
+foreach ($r in $results) { $s = Get-PMReportStatus -Result $r; $counts[$s] = $counts[$s] + 1 }   # Report.BriefChecks count as INFO, same as the reports
 
 Write-PMLog ""
 Write-PMLog ("Completed in {0} s" -f $durationSec) -Level Step

@@ -41,7 +41,7 @@ Initialize-PMCore -ConfigDir $ConfigDir
 $defaultMinutes = [int](Get-PMSetting -Path 'Monitor.DefaultMinutes'  -Default 30)
 $interval       = [int](Get-PMSetting -Path 'Monitor.IntervalSeconds' -Default 10)
 $maxAgeHours    = [double](Get-PMSetting -Path 'Monitor.MaxDataAgeHours' -Default 24)
-$toolVersion    = [string](Get-PMSetting -Path 'Report.ToolVersion' -Default '1.7.15')
+$toolVersion    = [string](Get-PMSetting -Path 'Report.ToolVersion' -Default '1.7.16')
 
 function Write-PMRule { Write-Host ('=' * 62) -ForegroundColor DarkGray }
 
@@ -63,6 +63,37 @@ function Write-PMMenuOption {
 function Get-PMFinishText {
     param([int]$Minutes)
     return ("{0} min, finishes about {1}" -f $Minutes, (Get-Date).AddMinutes($Minutes).ToString('HH:mm'))
+}
+
+# After a run: offer the government-format PDF / Word file for the report
+# just written, then return the run's exit code for the caller to exit with.
+# The newest PM-Report-*.json under OutputRoot is the run that just finished.
+function Invoke-PMAfterRun {
+    param([int]$Code)
+    $json = Get-ChildItem -LiteralPath $OutputRoot -Recurse -Filter 'PM-Report-*.json' -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime | Select-Object -Last 1
+    $exporter = Join-Path $PMRoot 'Export-PMDocxReport.ps1'
+    if (-not $json -or -not (Test-Path -LiteralPath $exporter)) { return $Code }
+    while ($true) {
+        Write-Host ''
+        Write-PMRule
+        Write-Host '  Report ready. Save a copy for filing / editing:' -ForegroundColor Cyan
+        Write-PMMenuOption -Key 'P' -Text 'PDF  - Thai government format (Edge fallback if no Word)'
+        Write-PMMenuOption -Key 'W' -Text 'Word - editable .docx (needs Microsoft Word)'
+        Write-PMMenuOption -Key 'F' -Text 'Open the report folder'
+        Write-PMMenuOption -Key 'Enter' -Text 'Finish' -Default
+        $c = Read-Host '  Choice'
+        if ([string]::IsNullOrWhiteSpace($c)) { return $Code }
+        try {
+            switch ($c.Trim().ToUpper()) {
+                'P' { & $exporter -DataPath $json.FullName -ConfigDir $ConfigDir -Format Pdf -OpenReport }
+                'W' { & $exporter -DataPath $json.FullName -ConfigDir $ConfigDir -Format Docx -OpenReport }
+                'F' { Start-Process explorer.exe $json.DirectoryName }
+                default { Write-Host '  Unknown choice.' -ForegroundColor Yellow }
+            }
+        }
+        catch { Write-Host ('  Export failed: ' + $_.Exception.Message) -ForegroundColor Red }
+    }
 }
 
 # Report on sample data already on disk. The TREND check will happily use a file
@@ -772,7 +803,7 @@ function Show-PMNasTestMenu {
             '1' {
                 if ($smbTargets.Count -gt 0) {
                     & (Join-Path $PMRoot 'Start-PMCheck.ps1') -Only SMBCONN -OutputRoot $OutputRoot -ConfigDir $ConfigDir -OpenReport
-                    exit $LASTEXITCODE
+                    exit (Invoke-PMAfterRun -Code $LASTEXITCODE)
                 }
                 else {
                     Write-Host ''
@@ -987,7 +1018,7 @@ if ($mode -eq 'Server') {
     }
 
     & (Join-Path $PMRoot 'Start-PMCheck.ps1') -Group Server -OutputRoot $OutputRoot -ConfigDir $ConfigDir -OpenReport
-    exit $LASTEXITCODE
+    exit (Invoke-PMAfterRun -Code $LASTEXITCODE)
 }
 
 if ($mode -eq 'ArcGISDataConn') {
@@ -999,7 +1030,7 @@ if ($mode -eq 'ArcGISDataConn') {
     # explicit -Only already bypasses Checks.Disabled the same way -Group
     # does (see Start-PMCheck.ps1).
     & (Join-Path $PMRoot 'Start-PMCheck.ps1') -Only 'AGSSVC,AGSDATA,AGSWORKSPACE' -OutputRoot $OutputRoot -ConfigDir $ConfigDir -OpenReport
-    exit $LASTEXITCODE
+    exit (Invoke-PMAfterRun -Code $LASTEXITCODE)
 }
 
 if ($mode -eq 'ArcGISRequests') {
@@ -1007,10 +1038,10 @@ if ($mode -eq 'ArcGISRequests') {
     # Named with -Only because a plain -Group ArcGIS run deliberately leaves
     # AGSREQ out (see Start-PMCheck.ps1).
     & (Join-Path $PMRoot 'Start-PMCheck.ps1') -Only 'AGSREQ' -OutputRoot $OutputRoot -ConfigDir $ConfigDir -OpenReport
-    exit $LASTEXITCODE
+    exit (Invoke-PMAfterRun -Code $LASTEXITCODE)
 }
 
 # ArcGIS mode: no sampling question, nothing to trend - just run every
 # ArcGIS check against the connection confirmed to exist above.
 & (Join-Path $PMRoot 'Start-PMCheck.ps1') -Group ArcGIS -OutputRoot $OutputRoot -ConfigDir $ConfigDir -OpenReport
-exit $LASTEXITCODE
+exit (Invoke-PMAfterRun -Code $LASTEXITCODE)
