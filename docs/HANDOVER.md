@@ -10,7 +10,7 @@ CHECKS.md, TECHNICAL.md)
 
 ## เริ่มตรงนี้พรุ่งนี้
 
-### `AGSREQ` เลือกความถี่และช่วงวันเวลาได้ (16 ธ.ค. 2569, branch `feature/agsreq-interval` แตกจาก `release/v1.7.16`, ยังไม่ bump เวอร์ชัน)
+### `AGSREQ` เลือกความถี่และช่วงวันเวลาได้ (16 ธ.ค. 2569, branch `feature/agsreq-interval` แตกจาก `release/v1.7.16`, ออกเป็น v1.7.17)
 
 - ความถี่ `30min`/`Hour`/`Day`/`Week`/`Month` (เดิมรายเดือนตายตัว) และช่วงตั้งแต่/ถึง ลำดับที่ใช้: ตัวแปร `PM_STATS_INTERVAL`/`PM_STATS_FROM`/`PM_STATS_TO`
   (GUI ตั้ง, `Start-PMCheck.ps1 -StatsInterval/-StatsFrom/-StatsTo` ตั้งเฉพาะช่วงที่รันหัวข้อแล้วคืนค่าเดิม) แล้วจึง `ArcGIS.RequestStatsInterval/From/To`

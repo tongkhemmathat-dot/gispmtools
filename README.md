@@ -78,7 +78,7 @@ PMtools-<เวอร์ชัน>.cmd -Only AGSREQ -StatsInterval Hour -StatsFr
 หรือสั่งจาก command line รอบเดียวจบ ไม่ผ่านเมนู (เหมาะกับ Scheduled Task หรือรันจากระยะไกล):
 
 ```cmd
-PMtools-1.7.16.cmd -Only DISK,CERT -OpenReport
+PMtools-1.7.17.cmd -Only DISK,CERT -OpenReport
 ```
 
 ผลลัพธ์ (`<ชื่อเครื่อง>_<วันเวลา>\PM-Report-<ชื่อเครื่อง>_<วันเวลา>.html`) จะออกมาข้างไฟล์ `.cmd` นั้นโดยตรง
