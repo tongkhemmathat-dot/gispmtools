@@ -10,10 +10,27 @@
     "SystemNameTh": "",
     "SystemNameEn": "",
     "PreparedBy": "",
-    "ToolVersion": "1.7.15",
+    "ToolVersion": "1.7.16",
 
-    "_showRecommendations": "แสดงหัวข้อ 'ข้อเสนอแนะและสิ่งที่ควรดำเนินการ' ในรายงานหรือไม่ | ปิดไว้เพื่อให้รายงานกระชับ | ข้อเสนอแนะยังถูกคำนวณและเก็บไว้ในไฟล์ข้อมูลดิบ (.json) ครบเสมอ ไม่ว่าจะเปิดหรือปิด",
-    "ShowRecommendations": false
+    "_briefChecks": "หัวข้อที่ไม่กระทบการทำงานของระบบโดยตรง (เช่น บันทึกเหตุการณ์ Windows) | รายงานจะแสดงเป็น 'ข้อมูลประกอบ' แบบย่อท้ายรายงาน ไม่นับเป็นปัญหา และไม่อยู่ในรายการสิ่งที่ควรดำเนินการ | ข้อมูลเต็มยังอยู่ในไฟล์ .json",
+    "BriefChecks": ["EVT", "SMB", "PROC"]
+  },
+
+  "GovDoc": {
+    "_comment": "รายงานแบบเอกสารราชการ (Word/PDF) | ช่องที่ว่างจะเว้นเป็นเส้นจุดให้กรอกเองภายหลัง | Agency ว่าง = ใช้ Organization.NameTh + DepartmentTh | ThaiDigits = ใช้เลขไทยในเอกสาร",
+    "Agency": "",
+    "DocNumber": "",
+    "Subject": "",
+    "To": "",
+    "SignerName": "",
+    "SignerPosition": "",
+    "ApproverName": "",
+    "ApproverPosition": "",
+    "LogoPath": "",
+    "FontName": "TH Sarabun New",
+    "ThaiDigits": true,
+    "_maxRows": "จำนวนแถวสูงสุดต่อหัวข้อในส่วนรายละเอียด (แสดงเฉพาะแถวที่ผิดปกติ/เฝ้าระวัง) | ตารางเต็มยังอยู่ในรายงาน HTML",
+    "MaxDetailRows": 5
   },
 
   "_checksNote": "ทุกหัวข้อเป็นการอ่านค่าเท่านั้น ไม่มีการแก้ไขค่า ไม่ติดตั้งอะไร และไม่รีสตาร์ทเครื่อง",

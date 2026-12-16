@@ -1,82 +1,62 @@
 <#
-    PMtools - Word (.docx) export.
+    PMtools - government-style report export (Word .docx and/or PDF).
 
-    Reads a PM-Data.json already produced by Start-PMCheck.ps1 and writes a
-    bilingual Thai/English Word document alongside it. Meant to run on an
-    administrator's own workstation, not the server that was assessed: it
-    needs Microsoft Word installed, and it needs nothing from the server
-    beyond the one JSON file - copy PM-Data.json off the server (email, a
-    share, a USB stick) and run this here.
+    Reads the PM-Report-<host>_<time>.json that Start-PMCheck.ps1 wrote and
+    produces a Thai government-format document (memo cover + attached report)
+    next to it:
 
-    Does not need Administrator rights and does not elevate: it only reads a
-    file already on disk and drives Word through COM, neither of which
-    touches machine state.
+        .\Export-PMDocxReport.ps1 -DataPath D:\reports\PM-Report-SRV01_20261208-0900.json
+        .\Export-PMDocxReport.ps1 -DataPath ...json -Format Pdf -OpenReport
+        .\Export-PMDocxReport.ps1 -DataPath ...json -Format Both
 
-        .\Export-PMDocxReport.ps1 -DataPath D:\reports\PM-Data.json
-        .\Export-PMDocxReport.ps1 -DataPath D:\reports\PM-Data.json -OpenReport
-        .\Export-PMDocxReport.ps1 -DataPath D:\reports\PM-Data.json -OutputPath D:\reports\Final.docx
+    Word installed  -> .docx and .pdf both come from Word (identical layout).
+    No Word + Pdf   -> falls back to printing the sibling .html report to PDF
+                       through Microsoft Edge/Chrome (HTML layout, not memo).
+    No Word + Docx  -> fails: an editable Word file needs Word.
 
-    PM-Data.json deliberately does not carry Organization/Department/System/
-    PreparedBy - those come from Config\settings.json instead, read fresh
-    here exactly as Start-PMCheck.ps1 reads them when it builds the HTML
-    report. Edit Config\settings.json beside this script to change them;
-    see README.md.
+    Header/signer values (agency, doc number, signer...) come from
+    Config\settings.json -> GovDoc beside this script, not from the JSON.
+    Does not need Administrator rights.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$DataPath,
-
     [string]$ConfigDir,
-
-    # Default: PM-Report.docx next to the input JSON.
+    [ValidateSet('Docx', 'Pdf', 'Both')][string]$Format = 'Docx',
+    # Default: <json name>.docx / .pdf next to the input JSON.
     [string]$OutputPath,
-
     [switch]$OpenReport
 )
 
 $ErrorActionPreference = 'Stop'
 
-# See the fuller note in Start-PMCheck.ps1: $PSScriptRoot is empty while
-# param() defaults are evaluated when a [CmdletBinding()] script runs under
-# `powershell.exe -File`, so the folder is resolved here in the body instead.
+# $PSScriptRoot is empty during param() defaults under `powershell -File`;
+# resolve the folder here (see Start-PMCheck.ps1).
 $PMRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 if ([string]::IsNullOrWhiteSpace($PMRoot)) { $PMRoot = $PSScriptRoot }
-
 if ([string]::IsNullOrWhiteSpace($ConfigDir)) { $ConfigDir = Join-Path $PMRoot 'Config' }
 
 if (-not (Test-Path -LiteralPath $DataPath)) { throw "Data file not found: $DataPath" }
 $DataPath = (Resolve-Path -LiteralPath $DataPath).Path
+$base = if ($OutputPath) { [IO.Path]::ChangeExtension([IO.Path]::GetFullPath($OutputPath), $null).TrimEnd('.') }
+        else { [IO.Path]::ChangeExtension($DataPath, $null).TrimEnd('.') }
+$docxPath = if ($Format -ne 'Pdf')  { "$base.docx" } else { $null }
+$pdfPath  = if ($Format -ne 'Docx') { "$base.pdf" }  else { $null }
 
-if ([string]::IsNullOrWhiteSpace($OutputPath)) {
-    $OutputPath = Join-Path (Split-Path -Parent $DataPath) 'PM-Report.docx'
-}
-$OutputPath = [System.IO.Path]::GetFullPath($OutputPath)
-
-# --- load the shared contract and the Word renderer -------------------------
 . (Join-Path $PMRoot 'Lib\Core.ps1')
+. (Join-Path $PMRoot 'Lib\Report.Html.ps1')
 . (Join-Path $PMRoot 'Lib\Report.Docx.ps1')
-
 Initialize-PMCore -ConfigDir $ConfigDir
 
 Write-PMLog ''
-Write-PMLog 'PMtools - Word report export' -Level Step
+Write-PMLog 'PMtools - report export' -Level Step
 Write-PMLog ("Data   : {0}" -f $DataPath)
-Write-PMLog ''
 
-# --- read the assessment data -----------------------------------------------
-# PowerShell 5.1's ConvertFrom-Json turns the "/Date(...)/ " form ConvertTo-
-# Json wrote back into a real [datetime] on the way in, so GeneratedAt needs
-# no special handling here - confirmed by round-tripping an actual PM-Data.
-# json rather than assumed from documentation.
+# PS 5.1 ConvertFrom-Json turns "/Date(..)/" back into [datetime] itself.
 $payload = Get-Content -LiteralPath $DataPath -Raw -Encoding UTF8 | ConvertFrom-Json
 if (-not $payload.Meta -or -not $payload.Results) {
-    throw "This does not look like a PM-Data.json file (missing Meta or Results): $DataPath"
+    throw "This does not look like a PMtools report .json (missing Meta or Results): $DataPath"
 }
-
-# Config travels with this script, not with the JSON - New-PMDocxReport reads
-# Organization/Department/SystemName/PreparedBy from it the same way
-# Start-PMCheck.ps1 does for the HTML report, so edit Config\settings.json
-# beside this script to change what shows up.
 $meta = [pscustomobject]@{
     Hostname    = $payload.Meta.Hostname
     GeneratedAt = $payload.Meta.GeneratedAt
@@ -87,17 +67,29 @@ $meta = [pscustomobject]@{
 }
 
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
+$made = @()
 try {
-    New-PMDocxReport -Results @($payload.Results) -Meta $meta -Path $OutputPath
+    New-PMDocxReport -Results @($payload.Results) -Meta $meta -Path $docxPath -PdfPath $pdfPath
+    $made = @($docxPath, $pdfPath) | Where-Object { $_ }
 }
 catch {
-    Write-PMLog ("Failed: {0}" -f $_.Exception.Message) -Level Bad
-    throw
+    $wordErr = $_.Exception.Message
+    if (-not $pdfPath -or $wordErr -notmatch 'Word could not be started') {
+        Write-PMLog ("Failed: {0}" -f $wordErr) -Level Bad
+        throw
+    }
+    # No Word: PDF from the HTML report via Edge/Chrome instead.
+    Write-PMLog (Get-PMText -Key 'gov.wordMissing').En -Level Warn
+    $html = [IO.Path]::ChangeExtension($DataPath, '.html')
+    if (-not (Test-Path -LiteralPath $html)) { throw "No Word, and no HTML report to fall back on: $html" }
+    Export-PMHtmlPdf -HtmlPath $html -PdfPath $pdfPath | Out-Null
+    $made = @($pdfPath)
+    if ($docxPath) { Write-PMLog 'Word file skipped: Microsoft Word is required for .docx.' -Level Warn }
 }
 $sw.Stop()
 
-Write-PMLog ("Report : {0}" -f $OutputPath) -Level Good
+foreach ($m in $made) { Write-PMLog ("Report : {0}" -f $m) -Level Good }
 Write-PMLog ("Done in {0:N1} s" -f ($sw.ElapsedMilliseconds / 1000))
 Write-PMLog ''
 
-if ($OpenReport) { Start-Process $OutputPath }
+if ($OpenReport -and $made) { Start-Process $made[-1] }

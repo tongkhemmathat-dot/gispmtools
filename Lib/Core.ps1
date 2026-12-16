@@ -177,6 +177,37 @@ function Format-PMDateTime {
     }
 }
 
+# Report.BriefChecks: items with no direct effect on the system (event logs,
+# process list...). Reports show them as reference only: status counts as
+# INFO, their findings stay out of the action list, tables are cut short.
+function Test-PMBriefCheck {
+    param([string]$Id)
+    return @(Get-PMSetting -Path 'Report.BriefChecks' -Default @('EVT', 'SMB', 'PROC')) -contains $Id
+}
+
+# The status a report should weigh for this result (see Test-PMBriefCheck).
+function Get-PMReportStatus {
+    param([Parameter(Mandatory)]$Result)
+    if (Test-PMBriefCheck -Id ([string]$Result.Id)) { return 'INFO' }
+    return [string]$Result.Status
+}
+
+# Arabic digits -> Thai digits (0x0E50..0x0E59), for government-style output.
+function ConvertTo-PMThaiDigit {
+    param([string]$Text)
+    if ([string]::IsNullOrEmpty($Text)) { return $Text }
+    return [regex]::Replace($Text, '[0-9]', { param($m) [string][char](0x0E50 + [int]$m.Value) })
+}
+
+# Date only, Buddhist Era, no time: "8 <month> 2569" (government memo style).
+function Format-PMThaiDate {
+    param([Parameter(Mandatory)][datetime]$Date, [switch]$ThaiDigits)
+    $months = $Script:PMText['date.months']
+    $s = '{0} {1} {2}' -f $Date.Day, $months.th[$Date.Month - 1], ($Date.Year + 543)
+    if ($ThaiDigits) { return ConvertTo-PMThaiDigit $s }
+    return $s
+}
+
 function Format-PMStamp {
     param([object]$Date)
 

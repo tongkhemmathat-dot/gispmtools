@@ -10,6 +10,26 @@ CHECKS.md, TECHNICAL.md)
 
 ## เริ่มตรงนี้พรุ่งนี้
 
+### งานล่าสุด (8 ธ.ค. 2569, ยังไม่ commit / ยังไม่ bump เวอร์ชัน)
+
+รายงานแบบ**เอกสารราชการ** (บันทึกข้อความ + รายงานแนบ) ส่งออกเป็น PDF/Word - รายละเอียดใน DISTRIBUTION.md
+- `Lib\Report.Docx.ps1` เขียนใหม่ทั้งไฟล์เป็นรูปแบบราชการ (แทน Word สองภาษาแบบเดิม) - `New-PMDocxReport -Path x.docx -PdfPath x.pdf`
+- `Export-PMDocxReport.ps1 -Format Docx|Pdf|Both` ไม่มี Word + Pdf -> fallback `Export-PMHtmlPdf` (Edge headless, ใน `Report.Html.ps1`)
+- เมนูถาม `[P]/[W]/[F]` หลังตรวจเสร็จ (`Invoke-PMAfterRun` ใน Show-PMMenu.ps1), GUI มีปุ่ม PDF/Word
+- ตัวแปลงถูก bundle ใน .cmd และ .exe แล้ว (เอา `Report.Docx.ps1` ออกจาก exclude)
+- ค่าใหม่ `GovDoc.*` ใน settings.json, ข้อความ `gov.*` ใน i18n.json, `ConvertTo-PMThaiDigit`/`Format-PMThaiDate` ใน Core.ps1
+- **บทเรียน Word COM**: ภาษาไทยเป็น Complex Script ต้องตั้ง `Font.SizeBi`/`BoldBi` ด้วย ไม่งั้นได้แค่ช่องว่างที่ขนาด/ตัวหนาถูก
+  และการตั้ง `PageSetup.PaperSize` ช้า ~50 วิ ถ้าเครื่องพิมพ์เริ่มต้นติดต่อไม่ได้ (Word ถามไดรเวอร์) - ไม่ได้แก้ในโค้ด
+- ค่าตัวเลขรูปแบบ (ขนาดฟอนต์หัวเรื่อง 20pt, ครุฑ 1.5 ซม. ฯลฯ) มาจากความรู้ทั่วไปเรื่องงานสารบรรณ ยังไม่ได้เทียบกับคู่มือฉบับจริง
+- **รายงาน HTML ใหม่** (แบบเรียบง่าย ภาษาไทยก่อน): แถบสรุปผลรวม -> สิ่งที่ควรดำเนินการ (เรียงตามความเร่งด่วน รวมรายการซ้ำ) ->
+  ผลรายหัวข้อเป็น `<details>` ปัญหาอยู่บนและเปิดไว้ ภาษาอังกฤษซ่อน (ปุ่มสลับ `body.show-en`) ตอนพิมพ์เปิดทุกหัวข้อ (`beforeprint`)
+  ถอด `Report.ShowRecommendations` และตารางภาพรวมเดิมออก ป้ายสถานะใช้ `gov.status.*` ชุดเดียวกับ PDF/Word
+- **GUI**: รายการข้อ 2 ใช้ข้อความ `gui.<ID>` ใน i18n.json (ภาษาง่าย บอกว่าตรวจอะไร) ผ่าน Gui-Helper.ps1;
+  ใช้งานครั้งแรก (ยังไม่มีโฟลเดอร์ใน prefs) บังคับเลือกโฟลเดอร์เก็บรายงาน (`AskOutFolder`) ไม่เลือก = เริ่มตรวจไม่ได้
+  เมนู console ยังใช้ `Output\` ข้างสคริปต์เหมือนเดิม
+- **รายงาน HTML รอบ 2**: เปลี่ยนเป็นหน้าตาเอกสารธรรมดา (ตารางเส้นตรง หัวข้อเลขกำกับ 1-4 ไม่มีการ์ด/ป้ายสี) และเพิ่ม `Report.BriefChecks` (ค่าเริ่มต้น EVT, SMB, PROC)
+  หัวข้อเหล่านี้นับเป็น INFO ทั้งในรายงาน HTML/Word/PDF และ exit code (`Get-PMReportStatus` ใน Core.ps1) ไม่อยู่ในสิ่งที่ควรดำเนินการ แสดงสรุป 1 บรรทัด + ตัวอย่าง `GovDoc.MaxDetailRows` แถว
+
 ### สถานะปัจจุบัน
 
 เครื่องมืออยู่ที่ `D:\PMtools` ขึ้น GitHub แล้วที่

@@ -10,164 +10,68 @@
 #  as a single attachment.
 # =====================================================================
 
-$Script:PMStatusGlyph = @{
-    'OK'    = '&#10003;'   # check mark
-    'WARN'  = '&#9650;'    # up triangle
-    'CRIT'  = '&#10007;'   # ballot x
-    'INFO'  = '&#9679;'    # filled circle
-    'ERROR' = '&#33;'      # exclamation
-}
-
 $Script:PMSeverityRank = @{ 'CRIT' = 0; 'ERROR' = 1; 'WARN' = 2; 'INFO' = 3 }
 
 function Get-PMReportCss {
     return @'
 :root{
-  --ink:#1a2332; --muted:#5b6b7f; --faint:#8496a9;
-  --line:#dde3ea; --line-soft:#eef1f5; --paper:#ffffff; --bg:#f4f6f9;
-  --navy:#1f3a5f;
-  --ok-fg:#0e6b3d;   --ok-bg:#e6f4ec;   --ok-line:#b8dfc9;
-  --warn-fg:#8a5300; --warn-bg:#fdf4e3; --warn-line:#f0d9a8;
-  --crit-fg:#a91b16; --crit-bg:#fdeceb; --crit-line:#f3c2be;
-  --info-fg:#40536b; --info-bg:#eef2f7; --info-line:#d4dde8;
-  --err-fg:#6b3410;  --err-bg:#fbeee4;  --err-line:#e8cdb4;
+  --ink:#222; --muted:#555; --faint:#888;
+  --line:#b5b5b5; --line-soft:#dcdcdc; --paper:#fff; --head:#efefef;
+  --ok-fg:#1d6b34; --warn-fg:#9a5b00; --crit-fg:#b3261e; --info-fg:#444; --err-fg:#7a3b0c;
 }
 *{box-sizing:border-box}
 body{
-  margin:0; padding:28px 16px 64px;
-  background:var(--bg); color:var(--ink);
-  font-family:"TH Sarabun New","TH SarabunPSK","Sarabun","Leelawadee UI","Segoe UI",Tahoma,sans-serif;
-  font-size:18px; line-height:1.55;
+  margin:0; padding:24px 12px 48px; background:#e6e6e6; color:var(--ink);
+  font-family:"TH Sarabun New","TH SarabunPSK","Sarabun","Leelawadee UI",Tahoma,sans-serif;
+  font-size:20px; line-height:1.45;
 }
-.sheet{max-width:1120px; margin:0 auto}
+.sheet{max-width:1000px; margin:0 auto; background:var(--paper); border:1px solid #c8c8c8; padding:44px 56px 36px}
 
-/* ---------- bilingual text ---------- */
+/* bilingual text: English is hidden until the reader asks (toolbar) */
 .bi{display:block}
 .bi .th{display:block}
-.bi .en{display:block; font-size:.82em; color:var(--faint); line-height:1.35}
+.bi .en{display:block; font-size:.85em; color:var(--faint)}
+body:not(.show-en) .en{display:none !important}
 
-/* ---------- header ---------- */
-.masthead{
-  background:var(--navy); color:#fff;
-  border-radius:10px 10px 0 0; padding:26px 30px 22px;
-}
-.masthead .org{font-size:17px; opacity:.9}
-.masthead .org .en{color:rgba(255,255,255,.62)}
-.masthead h1{margin:12px 0 2px; font-size:26px; font-weight:700; letter-spacing:.2px}
-.masthead .sub{font-size:16px; color:rgba(255,255,255,.66); margin-bottom:0}
-.metagrid{
-  background:var(--paper); border:1px solid var(--line); border-top:none;
-  border-radius:0 0 10px 10px; padding:18px 30px 20px; margin-bottom:24px;
-  display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px 28px;
-}
-.metagrid .k{font-size:14px; color:var(--faint); text-transform:uppercase; letter-spacing:.6px}
-.metagrid .v{font-weight:600}
-.metagrid .v .en{font-weight:400}
+/* header */
+.masthead{text-align:center; border-bottom:2px solid var(--ink); padding-bottom:10px; margin-bottom:14px}
+.masthead .org{font-size:20px}
+.masthead h1{margin:2px 0 0; font-size:28px; font-weight:700}
+.masthead .sub{color:var(--muted)}
+.metagrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:0 28px; margin-bottom:22px}
+.metagrid > div{display:flex; gap:8px}
+.metagrid .k{font-weight:700; white-space:nowrap}
+.metagrid .k::after{content:" :"}
 
-/* ---------- sections ---------- */
-section{
-  background:var(--paper); border:1px solid var(--line); border-radius:10px;
-  padding:22px 26px 26px; margin-bottom:22px;
-}
-h2{
-  margin:0 0 18px; font-size:21px; font-weight:700;
-  padding-bottom:11px; border-bottom:2px solid var(--navy);
-}
-h2 .en{font-size:.68em; font-weight:400; color:var(--faint); display:block; line-height:1.3}
+/* sections */
+section{margin-bottom:26px}
+h2{margin:0 0 8px; font-size:24px; font-weight:700; border-bottom:1px solid var(--line); padding-bottom:3px}
+h2 .en{font-size:.7em; font-weight:400; color:var(--faint); margin-left:8px}
+h3{margin:16px 0 2px; font-size:21px; font-weight:700}
+h3 .en{font-size:.75em; font-weight:400; color:var(--faint); margin-left:8px}
+p{margin:2px 0 8px}
+.note{color:var(--muted)}
+.notice{margin:6px 0; color:var(--warn-fg)}
 
-/* ---------- summary ---------- */
-.tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px}
-.tile{border:1px solid var(--line); border-radius:8px; padding:14px 16px; border-left-width:5px}
-.tile .n{font-size:30px; font-weight:700; line-height:1.15}
-.tile .l{font-size:15px; color:var(--muted)}
-.tile .l .en{font-size:.85em; color:var(--faint)}
-.tile.t-OK{border-left-color:var(--ok-line);   background:var(--ok-bg)}
-.tile.t-OK .n{color:var(--ok-fg)}
-.tile.t-WARN{border-left-color:var(--warn-line); background:var(--warn-bg)}
-.tile.t-WARN .n{color:var(--warn-fg)}
-.tile.t-CRIT{border-left-color:var(--crit-line); background:var(--crit-bg)}
-.tile.t-CRIT .n{color:var(--crit-fg)}
-.tile.t-INFO{border-left-color:var(--info-line); background:var(--info-bg)}
-.tile.t-INFO .n{color:var(--info-fg)}
-.tile.t-ERROR{border-left-color:var(--err-line); background:var(--err-bg)}
-.tile.t-ERROR .n{color:var(--err-fg)}
-.verdict{
-  border-left:4px solid var(--navy); background:var(--info-bg);
-  padding:14px 18px; border-radius:0 8px 8px 0;
-}
-.verdict .th{font-size:18px}
-.verdict .en{font-size:15px; color:var(--muted); margin-top:5px}
-.notice{
-  margin-top:14px; padding:11px 16px; border-radius:8px;
-  background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn-fg); font-size:16px;
-}
-
-/* ---------- tables ---------- */
-.tablewrap{overflow-x:auto; -webkit-overflow-scrolling:touch}
-table{border-collapse:collapse; width:100%; font-size:16px}
-th,td{padding:9px 12px; border-bottom:1px solid var(--line-soft); text-align:left; vertical-align:top}
-thead th{
-  background:#f7f9fb; border-bottom:2px solid var(--line);
-  font-size:15px; font-weight:700; white-space:nowrap;
-}
-thead th .en{font-size:.84em; font-weight:400; color:var(--faint); white-space:nowrap}
-td.num,th.num{text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
+/* tables: plain grid */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse; width:100%; font-size:18px; margin:4px 0 6px}
+th,td{border:1px solid var(--line); padding:3px 8px; text-align:left; vertical-align:top}
+thead th{background:var(--head); font-weight:700}
+thead th .en{display:block; font-weight:400; font-size:.85em; color:var(--faint)}
+td.num,th.num{text-align:right; white-space:nowrap}
 td.ctr,th.ctr{text-align:center}
-td.wide{min-width:280px}
-tbody tr:last-child td{border-bottom:none}
-tbody tr.r-WARN{background:var(--warn-bg)}
-tbody tr.r-CRIT{background:var(--crit-bg)}
-tbody tr.r-ERROR{background:var(--err-bg)}
-.empty{color:var(--faint); font-size:16px; padding:14px 2px}
+td.wide{min-width:260px}
+td.no{width:52px; text-align:center}
 
-/* ---------- badges ---------- */
-.badge{
-  display:inline-block; white-space:nowrap; padding:2px 10px; border-radius:999px;
-  font-size:12.5px; font-weight:700; border:1px solid transparent;
-}
-.badge .g{margin-right:5px; font-weight:400}
-.badge .en{font-weight:400; opacity:.75; font-size:.9em}
-.b-OK{color:var(--ok-fg); background:var(--ok-bg); border-color:var(--ok-line)}
-.b-WARN{color:var(--warn-fg); background:var(--warn-bg); border-color:var(--warn-line)}
-.b-CRIT{color:var(--crit-fg); background:var(--crit-bg); border-color:var(--crit-line)}
-.b-INFO{color:var(--info-fg); background:var(--info-bg); border-color:var(--info-line)}
-.b-ERROR{color:var(--err-fg); background:var(--err-bg); border-color:var(--err-line)}
+/* status: coloured text only */
+.st{font-weight:700; white-space:nowrap}
+.st .en{font-weight:400; font-size:.85em}
+.st-OK{color:var(--ok-fg)} .st-WARN{color:var(--warn-fg)} .st-CRIT{color:var(--crit-fg)}
+.st-ERROR{color:var(--err-fg)} .st-INFO{color:var(--info-fg); font-weight:400}
 
-/* ---------- overview ---------- */
-.overview td a{color:var(--navy); text-decoration:none; font-weight:600}
-.overview td a:hover{text-decoration:underline}
-
-/* ---------- recommendations ---------- */
-ol.reco{margin:0; padding-left:0; list-style:none; counter-reset:r}
-ol.reco li{
-  counter-increment:r; position:relative;
-  padding:13px 16px 13px 52px; margin-bottom:10px;
-  border:1px solid var(--line); border-left-width:5px; border-radius:0 8px 8px 0;
-}
-ol.reco li::before{
-  content:counter(r); position:absolute; left:16px; top:13px;
-  font-weight:700; color:var(--faint); font-size:17px;
-}
-ol.reco li.s-CRIT{border-left-color:var(--crit-line);  background:var(--crit-bg)}
-ol.reco li.s-WARN{border-left-color:var(--warn-line);  background:var(--warn-bg)}
-ol.reco li.s-ERROR{border-left-color:var(--err-line);  background:var(--err-bg)}
-ol.reco li.s-INFO{border-left-color:var(--info-line);  background:var(--info-bg)}
-ol.reco .head{margin-bottom:5px}
-ol.reco .body .en{font-size:.86em; color:var(--muted); margin-top:4px; display:block}
-
-/* ---------- detail cards ---------- */
-.card{border:1px solid var(--line); border-radius:9px; margin-bottom:16px; overflow:hidden}
-.card > .top{
-  display:flex; flex-wrap:wrap; gap:10px; align-items:flex-start; justify-content:space-between;
-  padding:14px 18px; background:#f7f9fb; border-bottom:1px solid var(--line);
-}
-.card .top h3{margin:0; font-size:18px; font-weight:700}
-.card .top h3 .en{font-size:.76em; font-weight:400; color:var(--faint); display:block; line-height:1.3}
-.card .note{padding:13px 18px; color:var(--muted); border-bottom:1px solid var(--line-soft); font-size:16px}
-.card .note .en{font-size:.86em; color:var(--faint); display:block}
-.card .body{padding:4px 6px 6px}
-.anchor{scroll-margin-top:16px}
-
+details > summary{cursor:pointer; color:#1a4f8b; font-size:18px; margin:0 0 4px}
+.anchor{scroll-margin-top:12px}
 /* ---------- charts ---------- */
 .chartbox{padding:16px 18px 4px}
 .legend{display:flex; flex-wrap:wrap; gap:18px; margin-bottom:12px; font-size:15px}
@@ -195,55 +99,42 @@ ol.reco .body .en{font-size:.86em; color:var(--muted); margin-top:4px; display:b
 .chartcap{font-size:12.5px; color:var(--faint); padding:10px 2px 2px}
 .chartcap .en{display:block}
 
-/* ---------- footer ---------- */
-footer{color:var(--faint); font-size:12.5px; text-align:center; padding:10px 0 0}
-footer .en{display:block; margin-top:3px}
+/* footer / toolbar */
+footer{color:var(--faint); font-size:16px; border-top:1px solid var(--line-soft); margin-top:24px; padding-top:6px}
+footer .en{display:block}
+.toolbar{max-width:1000px; margin:0 auto 10px; text-align:right}
+.btn{border:1px solid #999; background:#fff; color:var(--ink); border-radius:3px; padding:3px 12px; font-size:17px; cursor:pointer; font-family:inherit}
+.btn:hover{background:#f3f3f3}
 
-/* ---------- toolbar ---------- */
-.toolbar{max-width:1120px; margin:0 auto 14px; text-align:right}
-.btn{
-  border:1px solid var(--line); background:var(--paper); color:var(--ink);
-  border-radius:7px; padding:8px 16px; font-size:16px; cursor:pointer;
-  font-family:inherit;
-}
-.btn:hover{background:#eef2f7}
-
-/* ---------- print ---------- */
+/* print: A4, government margins (top 2.5 / right 2 / bottom 2 / left 3 cm);
+   the page-number margin box needs Chromium 131+, older builds omit it. */
+@page{size:A4; margin:2.5cm 2cm 2cm 3cm; @top-center{content:"- " counter(page) " -"; font-family:"TH Sarabun New","TH SarabunPSK",Tahoma,sans-serif; font-size:14pt}}
+@page:first{@top-center{content:none}}
 @media print{
-  @page{margin:14mm 11mm}
   .crosshair,.cursordot,.charttip{display:none !important}
-  .chartbox{page-break-inside:avoid; break-inside:avoid}
+  .chartbox{break-inside:avoid}
   html,body{background:#fff}
-  body{padding:0; font-size:11.5pt}
-  *{-webkit-print-color-adjust:exact !important; print-color-adjust:exact !important}
+  body{padding:0; font-size:15pt}
+  .sheet{max-width:none; border:none; padding:0}
   .toolbar{display:none !important}
-  .sheet{max-width:none}
-  section,.card,.metagrid,.masthead{border-radius:0}
-  section{border:none; padding:0 0 8mm; margin-bottom:6mm; page-break-inside:auto}
-  h2{page-break-after:avoid}
-  .card{page-break-inside:avoid; break-inside:avoid}
-  ol.reco li{page-break-inside:avoid; break-inside:avoid}
-  tr,thead{page-break-inside:avoid}
+  h2,h3{break-after:avoid}
+  tr{break-inside:avoid}
   thead{display:table-header-group}
   .tablewrap{overflow:visible}
+  details > summary{display:none}
   a{color:inherit; text-decoration:none}
 }
 '@
 }
 
-# Emits a status pill carrying colour, glyph and the status word in both
-# languages, so the meaning survives greyscale printing and colour blindness.
+# Status as plain coloured text (the word itself carries the meaning, so it
+# still reads in greyscale print). Wording is the official set, gov.status.*.
 function Get-PMStatusBadge {
     param([string]$Status)
-
     $s = $Status.ToUpper()
-    $t = Get-PMText -Key "status.$s"
-    $g = $Script:PMStatusGlyph[$s]
-    if (-not $g) { $g = '' }
-    return ('<span class="badge b-{0}"><span class="g">{1}</span>{2} <span class="en">/ {3}</span></span>' -f `
-        $s, $g, (ConvertTo-PMHtmlText $t.Th), (ConvertTo-PMHtmlText $t.En))
+    $t = Get-PMText -Key "gov.status.$s"
+    return ('<span class="st st-{0}">{1}<span class="en"> / {2}</span></span>' -f $s, (ConvertTo-PMHtmlText $t.Th), (ConvertTo-PMHtmlText $t.En))
 }
-
 function Get-PMBiBlock {
     param([string]$Th, [string]$En, [string]$Class = 'bi')
 
@@ -574,8 +465,6 @@ function New-PMHtmlReport {
     $cfg  = $Meta.Config
     $date = Format-PMDateTime -Date $Meta.GeneratedAt
 
-    $counts = @{ OK = 0; WARN = 0; CRIT = 0; INFO = 0; ERROR = 0 }
-    foreach ($r in $Results) { $counts[$r.Status] = $counts[$r.Status] + 1 }
 
     $sb = New-Object System.Text.StringBuilder
 
@@ -589,161 +478,144 @@ function New-PMHtmlReport {
     [void]$sb.AppendLine('<style>' + (Get-PMReportCss) + '</style>')
     [void]$sb.AppendLine('</head><body>')
 
-    [void]$sb.AppendLine('<div class="toolbar"><button class="btn" onclick="window.print()">' +
-        (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.printButton').Th) + ' / ' +
-        (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.printButton').En) + '</button></div>')
+    [void]$sb.AppendLine('<div class="toolbar">' +
+        '<button class="btn" onclick="document.body.classList.toggle(''show-en'')">' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.toggleEn').Th) + '</button> ' +
+        '<button class="btn" onclick="window.print()">' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.printButton').Th) + '</button></div>')
 
     [void]$sb.AppendLine('<div class="sheet">')
 
-    # ---------- masthead ----------
+    # ---------- header ----------
     [void]$sb.AppendLine('<div class="masthead">')
     [void]$sb.AppendLine('<div class="org">' + (Get-PMBiBlock -Th ([string]$cfg.Organization.NameTh) -En ([string]$cfg.Organization.NameEn)) + '</div>')
     [void]$sb.AppendLine('<h1>' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.reportTitle').Th) + '</h1>')
-    [void]$sb.AppendLine('<div class="sub">' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.reportTitle').En) + ' &mdash; ' +
-        (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.reportSubtitle').En) + '</div>')
+    [void]$sb.AppendLine('<div class="sub">' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.reportSubtitle').Th) +
+        '<span class="en"> &mdash; ' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.reportTitle').En) + '</span></div>')
     [void]$sb.AppendLine('</div>')
 
-    # ---------- meta grid ----------
     [void]$sb.AppendLine('<div class="metagrid">')
-    $metaRows = @()
-    $metaRows += @{ K = 'ui.hostname'; Th = $Meta.Hostname; En = '' }
-    if (-not [string]::IsNullOrWhiteSpace([string]$cfg.Report.SystemNameTh)) {
-        $metaRows += @{ K = 'ui.systemName'; Th = [string]$cfg.Report.SystemNameTh; En = [string]$cfg.Report.SystemNameEn }
-    }
-    if (-not [string]::IsNullOrWhiteSpace([string]$cfg.Organization.DepartmentTh)) {
-        $metaRows += @{ K = 'ui.department'; Th = [string]$cfg.Organization.DepartmentTh; En = [string]$cfg.Organization.DepartmentEn }
-    }
+    $metaRows = @(@{ K = 'ui.hostname'; Th = $Meta.Hostname; En = '' })
+    if ([string]$cfg.Report.SystemNameTh) { $metaRows += @{ K = 'ui.systemName'; Th = [string]$cfg.Report.SystemNameTh; En = [string]$cfg.Report.SystemNameEn } }
+    if ([string]$cfg.Organization.DepartmentTh) { $metaRows += @{ K = 'ui.department'; Th = [string]$cfg.Organization.DepartmentTh; En = [string]$cfg.Organization.DepartmentEn } }
     $metaRows += @{ K = 'ui.checkDate'; Th = $date.Th; En = $date.En }
-    if (-not [string]::IsNullOrWhiteSpace([string]$cfg.Report.PreparedBy)) {
-        $metaRows += @{ K = 'ui.preparedBy'; Th = [string]$cfg.Report.PreparedBy; En = '' }
-    }
+    if ([string]$cfg.Report.PreparedBy) { $metaRows += @{ K = 'ui.preparedBy'; Th = [string]$cfg.Report.PreparedBy; En = '' } }
     foreach ($m in $metaRows) {
         $label = Get-PMText -Key $m.K
-        [void]$sb.AppendLine('<div><div class="k">' + (ConvertTo-PMHtmlText $label.Th) + ' / ' + (ConvertTo-PMHtmlText $label.En) + '</div>' +
-            '<div class="v">' + (Get-PMBiBlock -Th $m.Th -En $m.En) + '</div></div>')
+        [void]$sb.AppendLine('<div><span class="k">' + (ConvertTo-PMHtmlText $label.Th) + '</span><span class="v">' + (Get-PMBiBlock -Th $m.Th -En $m.En) + '</span></div>')
     }
     [void]$sb.AppendLine('</div>')
 
-    # ---------- executive summary ----------
-    [void]$sb.AppendLine('<section><h2>' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.summaryHeading').Th) +
-        '<span class="en">' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.summaryHeading').En) + '</span></h2>')
+    # Reference-only items (Report.BriefChecks) count as INFO and go last.
+    $main  = @($Results | Where-Object { -not (Test-PMBriefCheck -Id $_.Id) })
+    $brief = @($Results | Where-Object { Test-PMBriefCheck -Id $_.Id })
+    $counts = @{ OK = 0; WARN = 0; CRIT = 0; INFO = 0; ERROR = 0 }
+    foreach ($r in $Results) { $counts[(Get-PMReportStatus -Result $r)]++ }
 
-    [void]$sb.AppendLine('<div class="tiles">')
-    foreach ($s in @('CRIT', 'WARN', 'OK', 'INFO', 'ERROR')) {
-        if ($counts[$s] -eq 0 -and ($s -eq 'ERROR' -or $s -eq 'INFO')) { continue }
-        $lab = Get-PMText -Key "status.$s"
-        [void]$sb.AppendLine('<div class="tile t-' + $s + '"><div class="n">' + $counts[$s] + '</div>' +
-            '<div class="l">' + (Get-PMBiBlock -Th $lab.Th -En $lab.En) + '</div></div>')
+    function H2([string]$key) {
+        $h = Get-PMText -Key $key
+        return '<h2>' + (ConvertTo-PMHtmlText $h.Th) + '<span class="en">' + (ConvertTo-PMHtmlText $h.En) + '</span></h2>'
     }
-    [void]$sb.AppendLine('</div>')
 
+    # ---------- 1. summary ----------
     $total = $Results.Count
-    if ($counts.CRIT -gt 0 -or $counts.ERROR -gt 0) {
-        $verdict = Get-PMText -Key 'ui.overall.crit' -Values @(($counts.CRIT + $counts.ERROR), $counts.WARN, $total)
-    }
-    elseif ($counts.WARN -gt 0) {
-        $verdict = Get-PMText -Key 'ui.overall.warn' -Values @($counts.WARN, $total)
-    }
-    else {
-        $verdict = Get-PMText -Key 'ui.overall.ok' -Values @($total)
-    }
-    [void]$sb.AppendLine('<div class="verdict"><div class="th">' + (ConvertTo-PMHtmlText $verdict.Th) + '</div>' +
-        '<div class="en">' + (ConvertTo-PMHtmlText $verdict.En) + '</div></div>')
+    if ($counts.CRIT + $counts.ERROR -gt 0) { $verdict = Get-PMText -Key 'ui.overall.crit' -Values @(($counts.CRIT + $counts.ERROR), $counts.WARN, $total) }
+    elseif ($counts.WARN -gt 0)             { $verdict = Get-PMText -Key 'ui.overall.warn' -Values @($counts.WARN, $total) }
+    else                                    { $verdict = Get-PMText -Key 'ui.overall.ok' -Values @($total) }
+    $countLine = Get-PMText -Key 'gov.countLine' -Values @($total, $counts.OK, $counts.WARN, $counts.CRIT, $counts.ERROR, $counts.INFO)
 
+    [void]$sb.AppendLine('<section>' + (H2 'ui.sec.summary'))
+    [void]$sb.AppendLine('<p>' + (ConvertTo-PMHtmlText $verdict.Th) + '<span class="en"><br>' + (ConvertTo-PMHtmlText $verdict.En) + '</span></p>')
+    [void]$sb.AppendLine('<p class="note">' + (ConvertTo-PMHtmlText $countLine.Th) + '</p>')
     if (-not $Meta.IsAdmin) {
-        $w = Get-PMText -Key 'ui.notAdminWarning'
-        [void]$sb.AppendLine('<div class="notice">' + (ConvertTo-PMHtmlText $w.Th) + ' / ' + (ConvertTo-PMHtmlText $w.En) + '</div>')
+        [void]$sb.AppendLine('<p class="notice">' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.notAdminWarning').Th) + '</p>')
     }
-    [void]$sb.AppendLine('</section>')
-
-    # ---------- overview ----------
-    [void]$sb.AppendLine('<section><h2>' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.overviewHeading').Th) +
-        '<span class="en">' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.overviewHeading').En) + '</span></h2>')
-    [void]$sb.AppendLine('<div class="tablewrap"><table class="overview"><thead><tr>')
-    foreach ($k in @('ui.col.topic', 'ui.col.status', 'ui.col.summary')) {
+    [void]$sb.Append('<div class="tablewrap"><table><thead><tr>')
+    foreach ($k in @('gov.col.no', 'gov.col.topic', 'gov.col.result', 'gov.col.note')) {
         $c = Get-PMText -Key $k
-        $cls = ''
-        if ($k -eq 'ui.col.status') { $cls = ' class="ctr"' }
-        [void]$sb.Append('<th' + $cls + '>' + (Get-PMBiBlock -Th $c.Th -En $c.En) + '</th>')
+        [void]$sb.Append('<th' + $(if ($k -eq 'gov.col.no' -or $k -eq 'gov.col.result') { ' class="ctr"' } else { '' }) + '>' + (ConvertTo-PMHtmlText $c.Th) + '<span class="en">' + (ConvertTo-PMHtmlText $c.En) + '</span></th>')
     }
     [void]$sb.AppendLine('</tr></thead><tbody>')
-    foreach ($r in $Results) {
-        [void]$sb.AppendLine('<tr><td><a href="#chk-' + $r.Id + '">' + (Get-PMBiBlock -Th $r.TitleTh -En $r.TitleEn) + '</a></td>' +
-            '<td class="ctr">' + (Get-PMStatusBadge -Status $r.Status) + '</td>' +
+    $n = 0
+    foreach ($r in @($main + $brief)) {
+        $n++
+        [void]$sb.AppendLine('<tr><td class="no">' + $n + '</td><td><a href="#chk-' + $r.Id + '">' + (Get-PMBiBlock -Th $r.TitleTh -En $r.TitleEn) + '</a></td>' +
+            '<td class="ctr">' + (Get-PMStatusBadge -Status (Get-PMReportStatus -Result $r)) + '</td>' +
             '<td>' + (Get-PMBiBlock -Th $r.SummaryTh -En $r.SummaryEn) + '</td></tr>')
     }
     [void]$sb.AppendLine('</tbody></table></div></section>')
 
-    # ---------- recommendations ----------
-    # Off by default (Report.ShowRecommendations): the full bilingual wording of
-    # every finding made the document far longer than the reader wanted. The
-    # findings themselves are still computed and always written to PM-Data.json,
-    # so nothing is lost by hiding the section - and the per-check summary line
-    # still states what was wrong in one sentence.
-    if (Get-PMSetting -Path 'Report.ShowRecommendations' -Default $false) {
-
-        $findings = @()
-        foreach ($r in $Results) {
-            foreach ($f in $r.Findings) {
-                if ($null -eq $f) { continue }
-                $findings += [pscustomobject]@{
-                    Severity = $f.Severity; Th = $f.Th; En = $f.En
-                    TitleTh = $r.TitleTh; TitleEn = $r.TitleEn
-                    Rank = $Script:PMSeverityRank[$f.Severity]
-                }
+    # ---------- 2. what to do (main items only, repeats folded) ----------
+    $groups = @()
+    foreach ($r in $main) {
+        $fs = @($r.Findings | Where-Object { $_ -and @('CRIT', 'ERROR', 'WARN') -contains [string]$_.Severity })
+        foreach ($g in ($fs | Group-Object Severity)) {
+            $more = if ($g.Count -gt 1) { Get-PMText -Key 'gov.sameMore' -Values @($g.Count - 1) } else { $null }
+            $groups += [pscustomobject]@{
+                Rank = $Script:PMSeverityRank[$g.Name]; Sev = $g.Name; Id = $r.Id; Title = $r.TitleTh
+                Th = [string]$g.Group[0].Th + $(if ($more) { ' ' + $more.Th } else { '' })
+                En = [string]$g.Group[0].En + $(if ($more) { ' ' + $more.En } else { '' })
             }
         }
-        $findings = @($findings | Sort-Object Rank, TitleTh)
-
-        [void]$sb.AppendLine('<section><h2>' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.recoHeading').Th) +
-            '<span class="en">' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.recoHeading').En) + '</span></h2>')
-        if ($findings.Count -eq 0) {
-            $n = Get-PMText -Key 'ui.recoNone'
-            [void]$sb.AppendLine('<div class="verdict"><div class="th">' + (ConvertTo-PMHtmlText $n.Th) + '</div>' +
-                '<div class="en">' + (ConvertTo-PMHtmlText $n.En) + '</div></div>')
-        }
-        else {
-            [void]$sb.AppendLine('<ol class="reco">')
-            foreach ($f in $findings) {
-                [void]$sb.AppendLine('<li class="s-' + $f.Severity + '"><div class="head">' + (Get-PMStatusBadge -Status $f.Severity) +
-                    ' <strong>' + (ConvertTo-PMHtmlText $f.TitleTh) + '</strong></div>' +
-                    '<div class="body">' + (ConvertTo-PMHtmlText $f.Th) +
-                    '<span class="en">' + (ConvertTo-PMHtmlText $f.En) + '</span></div></li>')
-            }
-            [void]$sb.AppendLine('</ol>')
-        }
-        [void]$sb.AppendLine('</section>')
     }
-
-    # ---------- details ----------
-    [void]$sb.AppendLine('<section><h2>' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.detailHeading').Th) +
-        '<span class="en">' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.detailHeading').En) + '</span></h2>')
-
-    foreach ($r in $Results) {
-        [void]$sb.AppendLine('<div class="card anchor" id="chk-' + $r.Id + '">')
-        [void]$sb.AppendLine('<div class="top"><h3>' + (ConvertTo-PMHtmlText $r.TitleTh) +
-            '<span class="en">' + (ConvertTo-PMHtmlText $r.TitleEn) + '</span></h3>' +
-            (Get-PMStatusBadge -Status $r.Status) + '</div>')
-
-        if (-not [string]::IsNullOrWhiteSpace($r.SummaryTh)) {
-            [void]$sb.AppendLine('<div class="note">' + (ConvertTo-PMHtmlText $r.SummaryTh) +
-                '<span class="en">' + (ConvertTo-PMHtmlText $r.SummaryEn) + '</span></div>')
+    $groups = @($groups | Sort-Object Rank)
+    [void]$sb.AppendLine('<section>' + (H2 'ui.sec.todo'))
+    if ($groups.Count -eq 0) {
+        [void]$sb.AppendLine('<p>' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.recoNone').Th) + '</p>')
+    }
+    else {
+        [void]$sb.Append('<div class="tablewrap"><table><thead><tr>')
+        foreach ($k in @('gov.col.no', 'gov.col.topic', 'gov.col.issue', 'gov.col.urgency')) {
+            [void]$sb.Append('<th' + $(if ($k -eq 'gov.col.issue' -or $k -eq 'gov.col.topic') { '' } else { ' class="ctr"' }) + '>' + (ConvertTo-PMHtmlText (Get-PMText -Key $k).Th) + '</th>')
         }
-
-        if ($r.Chart) { [void]$sb.Append((New-PMChartHtml -Result $r)) }
-
-        [void]$sb.Append('<div class="body">')
-        if ($r.Rows -and $r.Rows.Count -gt 0) {
-            [void]$sb.Append((Get-PMResultTable -Result $r))
+        [void]$sb.AppendLine('</tr></thead><tbody>')
+        for ($i = 0; $i -lt $groups.Count; $i++) {
+            $g = $groups[$i]
+            [void]$sb.AppendLine('<tr><td class="no">' + ($i + 1) + '</td>' +
+                '<td><a href="#chk-' + $g.Id + '">' + (ConvertTo-PMHtmlText $g.Title) + '</a></td>' +
+                '<td>' + (ConvertTo-PMHtmlText $g.Th) + '<span class="en"><br>' + (ConvertTo-PMHtmlText $g.En) + '</span></td>' +
+                '<td class="ctr"><span class="st st-' + $g.Sev + '">' + (ConvertTo-PMHtmlText (Get-PMText -Key "gov.urgency.$($g.Sev)").Th) + '</span></td></tr>')
         }
-        else {
-            [void]$sb.Append('<div class="empty">' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.noRows').Th) +
-                ' / ' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.noRows').En) + '</div>')
-        }
-        [void]$sb.AppendLine('</div></div>')
+        [void]$sb.AppendLine('</tbody></table></div>')
     }
     [void]$sb.AppendLine('</section>')
 
+    # ---------- 3. details: problems show their table, normal items fold it ----------
+    [void]$sb.AppendLine('<section>' + (H2 'ui.sec.detail'))
+    $n = 0
+    foreach ($r in $main) {
+        $n++
+        [void]$sb.AppendLine('<h3 class="anchor" id="chk-' + $r.Id + '">3.' + $n + ' ' + (ConvertTo-PMHtmlText $r.TitleTh) + ' : ' + (Get-PMStatusBadge -Status $r.Status) +
+            '<span class="en">' + (ConvertTo-PMHtmlText $r.TitleEn) + '</span></h3>')
+        if ($r.SummaryTh) { [void]$sb.AppendLine('<p>' + (ConvertTo-PMHtmlText $r.SummaryTh) + '<span class="en"><br>' + (ConvertTo-PMHtmlText $r.SummaryEn) + '</span></p>') }
+        if ($r.Chart) { [void]$sb.Append((New-PMChartHtml -Result $r)) }
+        $nRows = @($r.Rows).Count
+        if ($nRows -eq 0) { continue }
+        $table = Get-PMResultTable -Result $r
+        if (@('CRIT', 'ERROR', 'WARN') -contains [string]$r.Status) { [void]$sb.AppendLine($table) }
+        else {
+            [void]$sb.AppendLine('<details><summary>' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.showRows' -Values @($nRows)).Th) + '</summary>' + $table + '</details>')
+        }
+    }
+    [void]$sb.AppendLine('</section>')
+
+    # ---------- 4. reference only: summary line + a short sample ----------
+    if ($brief.Count -gt 0) {
+        $maxRows = [int](Get-PMSetting -Path 'GovDoc.MaxDetailRows' -Default 5)
+        [void]$sb.AppendLine('<section>' + (H2 'ui.sec.ref'))
+        [void]$sb.AppendLine('<p class="note">' + (ConvertTo-PMHtmlText (Get-PMText -Key 'ui.refNote').Th) + '</p>')
+        $n = 0
+        foreach ($r in $brief) {
+            $n++
+            [void]$sb.AppendLine('<h3 class="anchor" id="chk-' + $r.Id + '">4.' + $n + ' ' + (ConvertTo-PMHtmlText $r.TitleTh) +
+                '<span class="en">' + (ConvertTo-PMHtmlText $r.TitleEn) + '</span></h3>')
+            if ($r.SummaryTh) { [void]$sb.AppendLine('<p>' + (ConvertTo-PMHtmlText $r.SummaryTh) + '<span class="en"><br>' + (ConvertTo-PMHtmlText $r.SummaryEn) + '</span></p>') }
+            $rows = @($r.Rows)
+            if ($rows.Count -eq 0 -or -not $r.Columns) { continue }
+            $sample = [pscustomobject]@{ Columns = $r.Columns; Rows = @($rows | Select-Object -First $maxRows) }
+            $label = if ($rows.Count -gt $maxRows) { Get-PMText -Key 'ui.showSample' -Values @($maxRows, $rows.Count) } else { Get-PMText -Key 'ui.showRows' -Values @($rows.Count) }
+            [void]$sb.AppendLine('<details><summary>' + (ConvertTo-PMHtmlText $label.Th) + '</summary>' + (Get-PMResultTable -Result $sample) + '</details>')
+        }
+        [void]$sb.AppendLine('</section>')
+    }
     # ---------- footer ----------
     $foot = Get-PMText -Key 'ui.generatedFooter' -Values @($Meta.ToolVersion, $date.Th, $Meta.DurationSec)
     $footEn = Get-PMText -Key 'ui.generatedFooter' -Values @($Meta.ToolVersion, $date.En, $Meta.DurationSec)
@@ -757,6 +629,47 @@ function New-PMHtmlReport {
     $hasChart = @($Results | Where-Object { $_.Chart }).Count -gt 0
     if ($hasChart) { [void]$sb.AppendLine('<script>' + (Get-PMChartScript) + '</script>') }
 
+    [void]$sb.AppendLine('<script>window.addEventListener("beforeprint",function(){var d=document.querySelectorAll("details");for(var i=0;i<d.length;i++){d[i].open=true}});</script>')
     [void]$sb.AppendLine('</body></html>')
     return $sb.ToString()
+}
+
+# Prints an HTML report to PDF with headless Edge (or Chrome). No new
+# dependency: Edge ships with Windows 10/11 and Server 2025 (not by default
+# on Server 2016-2022). A throwaway --user-data-dir stops an already-open
+# Edge from swallowing the job, and the browser can exit 0 without writing
+# anything, so the file itself is what gets checked.
+function Export-PMHtmlPdf {
+    param(
+        [Parameter(Mandatory)][string]$HtmlPath,
+        [Parameter(Mandatory)][string]$PdfPath,
+        [int]$TimeoutSec = 90
+    )
+    $appPath = $null
+    try { $appPath = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe' -ErrorAction Stop).'(default)' } catch { }
+    $exe = @(
+        "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+        "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe",
+        $appPath,
+        "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
+        "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+        "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe"
+    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    if (-not $exe) { throw 'Microsoft Edge / Google Chrome not found - install Edge, or export from a PC with Microsoft Word.' }
+
+    $html = (Resolve-Path -LiteralPath $HtmlPath).Path
+    $PdfPath = [IO.Path]::GetFullPath($PdfPath)
+    if (Test-Path -LiteralPath $PdfPath) { Remove-Item -LiteralPath $PdfPath -Force }
+    $prof = Join-Path $env:TEMP ('pmpdf_' + [guid]::NewGuid().ToString('N'))
+    $argList = @('--headless', '--disable-gpu', '--no-first-run', '--disable-extensions', '--no-pdf-header-footer',
+        "--user-data-dir=`"$prof`"", "--print-to-pdf=`"$PdfPath`"", ([Uri]$html).AbsoluteUri)
+    try {
+        $p = Start-Process -FilePath $exe -ArgumentList $argList -PassThru -WindowStyle Hidden
+        if (-not $p.WaitForExit($TimeoutSec * 1000)) { try { $p.Kill() } catch { } }
+        $deadline = (Get-Date).AddSeconds(10)
+        while (-not (Test-Path -LiteralPath $PdfPath) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+    }
+    finally { Remove-Item -LiteralPath $prof -Recurse -Force -ErrorAction SilentlyContinue }
+    if (-not (Test-Path -LiteralPath $PdfPath) -or (Get-Item -LiteralPath $PdfPath).Length -lt 1024) { throw "PDF was not created: $PdfPath" }
+    return Get-Item -LiteralPath $PdfPath
 }

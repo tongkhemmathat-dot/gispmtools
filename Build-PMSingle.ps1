@@ -51,6 +51,7 @@ $bundleFiles = @(
     'Start-PMCheck.ps1'
     'Start-PMMonitor.ps1'
     'Show-PMMenu.ps1'
+    'Export-PMDocxReport.ps1'
 )
 
 $bundleDirs = @(
@@ -59,11 +60,9 @@ $bundleDirs = @(
     @{ Name = 'Config'; Filter = '*.json' }
 )
 
-# Report.Docx.ps1 needs Microsoft Word and runs on an administrator's own
-# workstation via Export-PMDocxReport.ps1 - it has no part in the read-only
-# server assessment this single file exists to carry, so it is left out
-# rather than riding along unused.
-$bundleExclude = @('Report.Docx.ps1')
+# Report.Docx.ps1 now rides along: the menu offers PDF/Word right after a
+# run. Without Word on the server, the PDF falls back to Edge (Report.Html.ps1).
+$bundleExclude = @()
 
 # ---------------------------------------------------------------------
 # Stage, zip, encode
@@ -73,7 +72,7 @@ Write-Host ''
 Write-Host 'PMtools - building the single-file distributable' -ForegroundColor Cyan
 Write-Host ''
 
-$version = '1.7.15'
+$version = '1.7.16'
 try {
     $settings = Get-Content -LiteralPath (Join-Path $PMRoot 'Config\settings.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($settings.Report.ToolVersion) { $version = [string]$settings.Report.ToolVersion }

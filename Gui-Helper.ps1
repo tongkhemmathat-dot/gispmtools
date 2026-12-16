@@ -48,11 +48,14 @@ try {
 
             $checks = @(Get-PMRegisteredCheck | ForEach-Object {
                 $title = Get-PMText -Key $_.TitleKey
+                # Plain one-line wording for the GUI list (gui.<ID>); falls back to the report title.
+                $gui = Get-PMText -Key ('gui.' + $_.Id)
+                if ($gui.Th -like '`[*') { $gui = $title }
                 if ($_.Id -like 'AGS*') { $group = 'ArcGIS' } else { $group = 'Server' }
                 [pscustomobject]@{
                     Id             = $_.Id
-                    TitleTh        = $title.Th
-                    TitleEn        = $title.En
+                    TitleTh        = $gui.Th
+                    TitleEn        = $gui.En
                     Group          = $group
                     DefaultEnabled = ($disabled -notcontains $_.Id)
                 }
