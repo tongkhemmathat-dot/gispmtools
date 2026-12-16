@@ -22,6 +22,7 @@
         .\Start-PMCheck.ps1 -Skip WU
         .\Start-PMCheck.ps1 -Group ArcGIS      # only AGS/AGSSVC/AGSUSAGE, connection required
         .\Start-PMCheck.ps1 -Group Server      # everything except the ArcGIS checks
+        .\Start-PMCheck.ps1 -Only AGSREQ -StatsInterval Hour -StatsFrom 2025-11-01 -StatsTo 2025-11-07
 #>
 [CmdletBinding()]
 param(
@@ -56,6 +57,16 @@ param(
     # Equivalent to running Start-PMMonitor.ps1 first.
     [ValidateRange(0, 1440)][int]$MonitorMinutes = 0,
 
+    # AGSREQ only: how to sum the request statistics (30min, Hour, Day, Week,
+    # Month) and which time range to read (yyyy-MM-dd, yyyy-MM-dd HH:mm or
+    # yyyy-MM; From inclusive, a date-only To runs to the end of that day).
+    # Not given: ArcGIS.RequestStatsInterval/From/To in settings.json. Handed
+    # to the check through PM_STATS_* environment variables, the same way the
+    # GUI does it.
+    [ValidateSet('30min', 'Hour', 'Day', 'Week', 'Month')][string]$StatsInterval,
+    [string]$StatsFrom,
+    [string]$StatsTo,
+
     # Open the finished report in the default browser.
     [switch]$OpenReport
 )
@@ -87,7 +98,7 @@ if ([string]::IsNullOrWhiteSpace($ConfigDir))  { $ConfigDir  = Join-Path $PMRoot
 Initialize-PMCore -ConfigDir $ConfigDir
 Set-PMOutputRoot -Path $OutputRoot
 
-$toolVersion = [string](Get-PMSetting -Path 'Report.ToolVersion' -Default '1.7.16')
+$toolVersion = [string](Get-PMSetting -Path 'Report.ToolVersion' -Default '1.7.17')
 
 Write-PMLog ""
 Write-PMLog "PMtools $toolVersion - Preventive Maintenance assessment" -Level Step
@@ -209,6 +220,18 @@ if ($checks.Count -eq 0) {
 $results = @()
 $index   = 0
 
+# -Stats* reach AGSREQ as PM_STATS_* environment variables (the GUI sets the
+# same ones). Set only around the checks and put back afterwards, so running
+# this script with & from an open PowerShell window does not leave them
+# behind for the next run.
+$statsEnvSaved = @{}
+foreach ($pair in @(@('StatsInterval', 'PM_STATS_INTERVAL'), @('StatsFrom', 'PM_STATS_FROM'), @('StatsTo', 'PM_STATS_TO'))) {
+    if ($PSBoundParameters.ContainsKey($pair[0])) {
+        $statsEnvSaved[$pair[1]] = [Environment]::GetEnvironmentVariable($pair[1])
+        [Environment]::SetEnvironmentVariable($pair[1], [string]$PSBoundParameters[$pair[0]])
+    }
+}
+
 foreach ($check in $checks) {
     $index++
     $title = (Get-PMText -Key $check.TitleKey).En
@@ -239,6 +262,7 @@ foreach ($check in $checks) {
     $results += $result
 }
 Write-Progress -Activity 'PMtools' -Completed
+foreach ($name in $statsEnvSaved.Keys) { [Environment]::SetEnvironmentVariable($name, $statsEnvSaved[$name]) }
 
 # --- write the output folder ------------------------------------------------
 $finishedAt  = Get-Date

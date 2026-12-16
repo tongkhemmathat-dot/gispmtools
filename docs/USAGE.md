@@ -25,7 +25,7 @@
 
 ```
 ==============================================================
-  PMtools 1.7.16 - Preventive Maintenance
+  PMtools 1.7.17 - Preventive Maintenance
   Server: SRV-APP01      2026-07-22 11:15
 ==============================================================
 
@@ -52,7 +52,9 @@
   `AGSWORKSPACE` เท่านั้น — ไม่รวมสถานะไซต์/รายงานการใช้งาน/บันทึกเหตุการณ์) เหมาะกับตอนที่สนใจแค่ว่า
   บริการกับฐานข้อมูลยังใช้ได้อยู่ไหม และแต่ละบริการต่อกับ workspace ไหนบ้าง โดยไม่ต้องรอผลของหัวข้อ
   อื่นที่ไม่เกี่ยวข้อง — ต้องตั้งค่าการเชื่อมต่อไว้ก่อนเช่นเดียวกับ `[2]`
-- เลือก `[5]` เพื่ออ่าน**ไฟล์สถิติ `.dat-u`** แล้วสรุปจำนวนคำขอรายบริการรายเดือน (หัวข้อ `AGSREQ`) — ใช้เมื่อวาง
+- เลือก `[5]` เพื่ออ่าน**ไฟล์สถิติ `.dat-u`** แล้วสรุปจำนวนคำขอรายบริการ (หัวข้อ `AGSREQ`) เมนูจะถามความถี่
+  (`[1]` 30 นาที `[2]` ชั่วโมง `[3]` วัน `[4]` สัปดาห์ `[5]` เดือน, กด Enter = ค่าใน `settings.json`) และช่วงวันเวลา
+  ตั้งแต่/ถึง (`yyyy-MM-dd` หรือ `yyyy-MM-dd HH:mm`, ใช้ปี พ.ศ. ได้, เว้นว่าง = ทั้งหมด) — ใช้เมื่อวาง
   `.cmd` บนเครื่อง ArcGIS Server หาโฟลเดอร์ `arcgissystem\statistics` เองจากค่าตั้งค่าของ ArcGIS Server ถ้าหาไม่พบ
   จะถามให้พิมพ์ path เอง (เช่น `D:\arcgisserver\directories\arcgissystem\statistics` หรือโฟลเดอร์ที่คัดลอกมาจากเครื่องอื่น)
   ผลคือตาราง Top N กราฟคำขอรายวัน และไฟล์ `Summary_ArcGIS_Total_Requests_*.csv` ในโฟลเดอร์ `Output\`
@@ -70,7 +72,7 @@
 
 ```
 ==============================================================
-  PMtools 1.7.16 - Preventive Maintenance
+  PMtools 1.7.17 - Preventive Maintenance
   Server: SRV-APP01      2026-07-22 11:15
 ==============================================================
 
@@ -139,7 +141,9 @@
 .\Start-PMCheck.ps1 -Only AGS                     # เฉพาะสถานะไซต์และเครื่อง
 .\Start-PMCheck.ps1 -Only AGSDATA                 # เฉพาะการเชื่อมต่อฐานข้อมูลที่ลงทะเบียนไว้
 .\Start-PMCheck.ps1 -Only AGSLOG                  # เฉพาะบันทึกเหตุการณ์ระดับ SEVERE/WARNING
-.\Start-PMCheck.ps1 -Only AGSREQ                  # คำขอรายบริการรายเดือนจากไฟล์สถิติ (รันบนเครื่อง ArcGIS Server)
+.\Start-PMCheck.ps1 -Only AGSREQ                  # คำขอรายบริการจากไฟล์สถิติ (รันบนเครื่อง ArcGIS Server)
+.\Start-PMCheck.ps1 -Only AGSREQ -StatsInterval Day -StatsFrom 2025-11-01 -StatsTo 2025-11-30   # รายวัน เฉพาะเดือน พ.ย.
+.\Start-PMCheck.ps1 -Only AGSREQ -StatsInterval Hour -StatsFrom "2025-11-20 08:00" -StatsTo "2025-11-20 18:00"
 ```
 
 **`-Group` แยก Server กับ ArcGIS ออกจากกันเด็ดขาด** เพราะเครื่องแม่ข่ายทั่วไปกับไซต์ ArcGIS Server

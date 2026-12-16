@@ -39,12 +39,22 @@ namespace PMtools
             { "preset.server", new[] { "ตรวจสุขภาพเครื่อง Server (ประจำเดือน)", "Server health check (routine)" } },
             { "preset.arcgis", new[] { "ArcGIS Server - ตรวจภาพรวมทั้งหมด", "ArcGIS Server - full overview" } },
             { "preset.dataconn", new[] { "ArcGIS Server - บริการแผนที่และฐานข้อมูล", "ArcGIS Server - map services and databases" } },
-            { "preset.requests", new[] { "ArcGIS Server - สถิติการใช้งานรายเดือน", "ArcGIS Server - monthly usage statistics" } },
+            { "preset.requests", new[] { "ArcGIS Server - สถิติการใช้งาน (เลือกความถี่/ช่วงเวลาได้)", "ArcGIS Server - usage statistics (choose interval/range)" } },
             { "preset.custom", new[] { "เลือกเอง (ติ๊กหัวข้อที่ต้องการทางขวา)", "Custom (tick the items on the right)" } },
             { "checks", new[] { "2. หัวข้อที่จะตรวจ", "2. Items to be checked" } },
             { "outFolder", new[] { "3. บันทึกรายงานไว้ที่:", "3. Save the report to:" } },
             { "statsFolder", new[] { "โฟลเดอร์ไฟล์สถิติการใช้งาน (.dat-u):", "Usage statistics folder (.dat-u files):" } },
             { "statsHint", new[] { "ปล่อยว่างไว้ โปรแกรมจะหาโฟลเดอร์ให้เอง", "Leave blank and the tool will find it for you" } },
+            { "statsInterval", new[] { "รวมยอดทุก:", "Sum per:" } },
+            { "statsFrom", new[] { "ตั้งแต่:", "From:" } },
+            { "statsTo", new[] { "ถึงก่อน:", "Up to:" } },
+            { "statsRangeHint", new[] { "ไม่ติ๊ก = ทั้งหมด", "Unticked = all" } },
+            { "iv.30min", new[] { "30 นาที", "30 minutes" } },
+            { "iv.Hour", new[] { "ชั่วโมง", "Hour" } },
+            { "iv.Day", new[] { "วัน", "Day" } },
+            { "iv.Week", new[] { "สัปดาห์ (จันทร์-อาทิตย์)", "Week (Mon-Sun)" } },
+            { "iv.Month", new[] { "เดือน", "Month" } },
+            { "statsBadRange", new[] { "เวลา \"ถึงก่อน\" ต้องอยู่หลังเวลา \"ตั้งแต่\"", "\"Up to\" must be later than \"From\"." } },
             { "sample", new[] { "เฝ้าดู CPU/หน่วยความจำก่อนตรวจ (นาที, 0 = ข้าม):", "Monitor CPU/memory first (minutes, 0 = skip):" } },
             { "browse",       new[] { "เลือก...", "Browse..." } },
             { "connection", new[] { "ArcGIS Server ที่ใช้ตรวจ", "ArcGIS Server in use" } },
@@ -101,7 +111,7 @@ namespace PMtools
             { "preset.desc.server", new[] { "ตรวจดิสก์ CPU/RAM บริการ อัปเดต ไวรัส ฯลฯ ของเครื่องนี้", "Checks this machine: disks, CPU/RAM, services, updates, antivirus and more." } },
             { "preset.desc.arcgis", new[] { "ตรวจ ArcGIS Server ครบทุกด้าน ยกเว้นสถิติรายเดือน", "Checks ArcGIS Server end to end, except the monthly statistics." } },
             { "preset.desc.dataconn", new[] { "ดูว่าบริการแผนที่ทำงานอยู่ และต่อฐานข้อมูลได้", "Shows whether map services are running and can reach their databases." } },
-            { "preset.desc.requests", new[] { "สรุปจำนวนครั้งที่แต่ละบริการถูกเรียกใช้ในแต่ละเดือน จากไฟล์สถิติ .dat-u ที่ ArcGIS Server เก็บไว้ในเครื่อง Server", "Monthly count of how often each service was called, read from the .dat-u usage files ArcGIS Server keeps on disk." } },
+            { "preset.desc.requests", new[] { "จำนวนครั้งที่แต่ละบริการถูกเรียกใช้ จากไฟล์สถิติ .dat-u บนเครื่อง ArcGIS Server เลือกความถี่และช่วงวันเวลาได้ด้านล่าง", "How often each service was called, from the .dat-u files on the ArcGIS Server machine. Choose the interval and time range below." } },
             { "preset.desc.custom", new[] { "ติ๊กหัวข้อเองได้ทางขวา (Server กับ ArcGIS ปนกันไม่ได้)", "Tick the items you want on the right (Server and ArcGIS cannot be mixed)." } },
             { "connEdit", new[] { "แก้ไขการเชื่อมต่อ...", "Change connection..." } },
             { "connOk", new[] { "✔ เชื่อมต่อไว้แล้ว: ", "✔ Connected: " } },
@@ -507,13 +517,19 @@ namespace PMtools
         RadioButton rbServer, rbArcgis, rbData, rbReq, rbCustom;
         CheckedListBox clb;
         TextBox tbOut, tbStats;
+        // AGSREQ interval / time range (sent to the engine as PM_STATS_*)
+        static readonly string[] Intervals = { "30min", "Hour", "Day", "Week", "Month" };
+        Label lIv, lFrom, lTo, lRangeHint;
+        ComboBox cbIv;
+        DateTimePicker dtFrom, dtTo;
         NumericUpDown nudSample;
         Button bOutBrowse, bStatsBrowse, bConn, bRun, bCancel, bReport, bFolder, bCsv, bConfig, bPdf, bDocx;
         ProgressBar progress;
         TextBox log;
 
         // Test hooks (command line): --shot <png> --autorun <server|req> --stats <dir> --out <dir>
-        public string ShotPath, AutoRun, AutoStats, AutoOut, PresetArg, LangArg, DialogArg;
+        //   --interval <30min|Hour|Day|Week|Month> --from "yyyy-MM-dd HH:mm" --to "yyyy-MM-dd HH:mm"
+        public string ShotPath, AutoRun, AutoStats, AutoOut, PresetArg, LangArg, DialogArg, AutoInterval, AutoFrom, AutoTo;
 
         Process proc;
         bool cancelled;
@@ -570,6 +586,16 @@ namespace PMtools
             tbStats = new TextBox(); tbStats.Left = 16; tbStats.Top = 324; tbStats.Width = 840;
             bStatsBrowse = new Button(); bStatsBrowse.Left = 862; bStatsBrowse.Top = 323; bStatsBrowse.Width = 84;
             bStatsBrowse.Click += delegate { string p = PickFolder(tbStats.Text); if (p != null) tbStats.Text = p; };
+
+            lIv = new Label(); lIv.Left = 16; lIv.Width = 84; lIv.Height = 22; lIv.TextAlign = ContentAlignment.MiddleLeft;
+            cbIv = new ComboBox(); cbIv.Left = 102; cbIv.Width = 170; cbIv.DropDownStyle = ComboBoxStyle.DropDownList;
+            lFrom = new Label(); lFrom.Left = 288; lFrom.Width = 60; lFrom.Height = 22; lFrom.TextAlign = ContentAlignment.MiddleRight;
+            dtFrom = RangePicker(352);
+            lTo = new Label(); lTo.Left = 532; lTo.Width = 62; lTo.Height = 22; lTo.TextAlign = ContentAlignment.MiddleRight;
+            dtTo = RangePicker(598);
+            lRangeHint = new Label(); lRangeHint.Left = 780; lRangeHint.Width = 166; lRangeHint.Height = 22; lRangeHint.ForeColor = Color.DimGray;
+            lRangeHint.TextAlign = ContentAlignment.MiddleLeft;
+            Controls.AddRange(new Control[] { lIv, cbIv, lFrom, dtFrom, lTo, dtTo, lRangeHint });
 
             lSample = new Label(); lSample.Left = 16; lSample.Top = 360; lSample.Width = 420; lSample.Height = 22; lSample.TextAlign = ContentAlignment.MiddleLeft;
             nudSample = new NumericUpDown(); nudSample.Left = 440; nudSample.Top = 358; nudSample.Width = 70; nudSample.Minimum = 0; nudSample.Maximum = 1440;
@@ -634,6 +660,33 @@ namespace PMtools
                 c.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         }
 
+        // Date and time, with a tick box: unticked = no bound on that side.
+        // The value is sent in yyyy-MM-dd HH:mm with the invariant culture, so a
+        // Thai Windows that shows Buddhist Era years still sends the right date.
+        DateTimePicker RangePicker(int x)
+        {
+            DateTimePicker d = new DateTimePicker();
+            d.Left = x; d.Width = 176;
+            d.Format = DateTimePickerFormat.Custom; d.CustomFormat = "yyyy-MM-dd HH:mm";
+            d.ShowCheckBox = true; d.Checked = false;
+            d.Value = DateTime.Today;
+            return d;
+        }
+
+        static string RangeText(DateTimePicker d)
+        {
+            if (!d.Checked) return "";
+            return d.Value.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        void FillIntervals()
+        {
+            int keep = cbIv.SelectedIndex < 0 ? Array.IndexOf(Intervals, "Month") : cbIv.SelectedIndex;
+            cbIv.Items.Clear();
+            foreach (string iv in Intervals) cbIv.Items.Add(Tx.T("iv." + iv));
+            cbIv.SelectedIndex = keep;
+        }
+
         RadioButton Radio(int x, int y)
         {
             RadioButton r = new RadioButton(); r.Left = x; r.Top = y; r.Width = 400; r.Height = 22;
@@ -650,6 +703,8 @@ namespace PMtools
             rbReq.Text = Tx.T("preset.requests"); rbCustom.Text = Tx.T("preset.custom");
             lChecks.Text = Tx.T("checks");
             lOut.Text = Tx.T("outFolder"); lStats.Text = Tx.T("statsFolder"); lStatsHint.Text = Tx.T("statsHint");
+            lIv.Text = Tx.T("statsInterval"); lFrom.Text = Tx.T("statsFrom"); lTo.Text = Tx.T("statsTo"); lRangeHint.Text = Tx.T("statsRangeHint");
+            FillIntervals();
             lSample.Text = Tx.T("sample");
             bOutBrowse.Text = Tx.T("browse"); bStatsBrowse.Text = Tx.T("browse"); RefreshConnLabel();
             bRun.Text = Tx.T("run"); bCancel.Text = Tx.T("cancel"); bReport.Text = Tx.T("openReport");
@@ -686,6 +741,12 @@ namespace PMtools
 
             lStats.Visible = lStatsHint.Visible = tbStats.Visible = bStatsBrowse.Visible = req;
             if (req) { lStats.Top = y; lStatsHint.Top = y; tbStats.Top = y + 22; bStatsBrowse.Top = y + 21; y += 58; }
+            foreach (Control c in new Control[] { lIv, cbIv, lFrom, dtFrom, lTo, dtTo, lRangeHint }) c.Visible = req;
+            if (req)
+            {
+                lIv.Top = y; cbIv.Top = y; lFrom.Top = y; dtFrom.Top = y; lTo.Top = y; dtTo.Top = y; lRangeHint.Top = y;
+                y += 34;
+            }
 
             lSample.Visible = nudSample.Visible = trend;
             if (trend) { lSample.Top = y; nudSample.Top = y - 1; y += 32; }
@@ -744,6 +805,8 @@ namespace PMtools
             bool firstRun = !(prefs.TryGetValue("out", out saved) && saved.Length > 0);
             tbOut.Text = firstRun ? "" : saved;
             if (prefs.TryGetValue("stats", out saved)) tbStats.Text = saved;
+            if (prefs.TryGetValue("interval", out saved) && Array.IndexOf(Intervals, saved) >= 0) cbIv.SelectedIndex = Array.IndexOf(Intervals, saved);
+            LoadRange(dtFrom, "from"); LoadRange(dtTo, "to");
 
             ApplyText();
             RefreshChecksList();
@@ -757,6 +820,8 @@ namespace PMtools
             {
                 if (!string.IsNullOrEmpty(AutoOut)) tbOut.Text = AutoOut;
                 if (!string.IsNullOrEmpty(AutoStats)) tbStats.Text = AutoStats;
+                if (!string.IsNullOrEmpty(AutoInterval) && Array.IndexOf(Intervals, AutoInterval) >= 0) cbIv.SelectedIndex = Array.IndexOf(Intervals, AutoInterval);
+                SetRange(dtFrom, AutoFrom); SetRange(dtTo, AutoTo);
                 if (AutoRun == "req") rbReq.Checked = true; else rbServer.Checked = true;
                 ApplyPreset();
                 StartRun();
@@ -930,6 +995,7 @@ namespace PMtools
                 if (id == "AGSREQ") req = true;
             }
             tbStats.Enabled = bStatsBrowse.Enabled = lStats.Enabled = lStatsHint.Enabled = req;
+            cbIv.Enabled = dtFrom.Enabled = dtTo.Enabled = req;
             nudSample.Enabled = lSample.Enabled = !anyArcgis;
             Relayout();
         }
@@ -980,6 +1046,8 @@ namespace PMtools
                 if (id.StartsWith("AGS") && id != "AGSREQ") needsConn = true;
             }
             if (anyArcgis && anyServer) { MessageBox.Show(this, Tx.T("mixed"), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            if (ids.Contains("AGSREQ") && dtFrom.Checked && dtTo.Checked && dtTo.Value <= dtFrom.Value)
+            { MessageBox.Show(this, Tx.T("statsBadRange"), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
             if (needsConn && connection == null)
             {
                 if (MessageBox.Show(this, Tx.T("needConn"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) OpenConnection();
@@ -1013,6 +1081,14 @@ namespace PMtools
             psi.RedirectStandardError = true;
             if (ids.Contains("AGSREQ") && tbStats.Text.Trim().Length > 0)
                 psi.EnvironmentVariables["PM_STATISTICS_PATH"] = tbStats.Text.Trim().Trim('"');
+            if (ids.Contains("AGSREQ"))
+            {
+                // Always set, even when blank, so a value left in the parent
+                // environment cannot leak into this run.
+                psi.EnvironmentVariables["PM_STATS_INTERVAL"] = Intervals[Math.Max(0, cbIv.SelectedIndex)];
+                psi.EnvironmentVariables["PM_STATS_FROM"] = RangeText(dtFrom);
+                psi.EnvironmentVariables["PM_STATS_TO"] = RangeText(dtTo);
+            }
 
             total = ids.Count; done = 0; reportPath = null; cancelled = false; runOut = outDir; runStarted = DateTime.Now;
             progress.Maximum = Math.Max(1, total); progress.Value = 0;
@@ -1178,7 +1254,7 @@ namespace PMtools
             rbServer.Enabled = rbArcgis.Enabled = rbData.Enabled = rbReq.Enabled = rbCustom.Enabled = !on;
             bConn.Enabled = !on; bOutBrowse.Enabled = !on;
             if (!on) UpdateOptionState();
-            else { nudSample.Enabled = false; tbStats.Enabled = false; bStatsBrowse.Enabled = false; }
+            else { nudSample.Enabled = false; tbStats.Enabled = false; bStatsBrowse.Enabled = false; cbIv.Enabled = dtFrom.Enabled = dtTo.Enabled = false; }
         }
 
         void KillRunning()
@@ -1221,11 +1297,28 @@ namespace PMtools
             catch (Exception ex) { MessageBox.Show(this, ex.Message, Text); }
         }
 
+        void LoadRange(DateTimePicker d, string key)
+        {
+            string v;
+            if (prefs.TryGetValue(key, out v)) SetRange(d, v);
+        }
+
+        static void SetRange(DateTimePicker d, string v)
+        {
+            DateTime t;
+            if (!string.IsNullOrEmpty(v) && DateTime.TryParseExact(v, "yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out t))
+            { d.Value = t; d.Checked = true; }
+            else d.Checked = false;
+        }
+
         void SavePrefs()
         {
             prefs["lang"] = Tx.Lang == 1 ? "en" : "th";
             if (tbOut.Text.Trim().Length > 0) prefs["out"] = tbOut.Text.Trim();
             prefs["stats"] = tbStats.Text.Trim();
+            prefs["interval"] = Intervals[Math.Max(0, cbIv.SelectedIndex)];
+            prefs["from"] = RangeText(dtFrom);
+            prefs["to"] = RangeText(dtTo);
             Prefs.Save(eng, prefs);
         }
     }
@@ -1251,6 +1344,9 @@ namespace PMtools
                 if (a[i] == "--shot") f.ShotPath = a[i + 1];
                 else if (a[i] == "--autorun") f.AutoRun = a[i + 1];
                 else if (a[i] == "--stats") f.AutoStats = a[i + 1];
+                else if (a[i] == "--interval") f.AutoInterval = a[i + 1];
+                else if (a[i] == "--from") f.AutoFrom = a[i + 1];
+                else if (a[i] == "--to") f.AutoTo = a[i + 1];
                 else if (a[i] == "--out") f.AutoOut = a[i + 1];
                 else if (a[i] == "--preset") f.PresetArg = a[i + 1];
                 else if (a[i] == "--lang") f.LangArg = a[i + 1];

@@ -10,7 +10,7 @@
     "SystemNameTh": "",
     "SystemNameEn": "",
     "PreparedBy": "",
-    "ToolVersion": "1.7.16",
+    "ToolVersion": "1.7.17",
 
     "_briefChecks": "หัวข้อที่ไม่กระทบการทำงานของระบบโดยตรง (เช่น บันทึกเหตุการณ์ Windows) | รายงานจะแสดงเป็น 'ข้อมูลประกอบ' แบบย่อท้ายรายงาน ไม่นับเป็นปัญหา และไม่อยู่ในรายการสิ่งที่ควรดำเนินการ | ข้อมูลเต็มยังอยู่ในไฟล์ .json",
     "BriefChecks": ["EVT", "SMB", "PROC"]
@@ -54,7 +54,11 @@
     "LogMaxGroups": 25,
     "_statsComment": "หัวข้อ AGSREQ อ่านไฟล์สถิติ .dat-u บนดิสก์ของเครื่อง ArcGIS Server เอง (ต้องวางไฟล์ .cmd ไว้บนเครื่องนั้น) | ปกติหาโฟลเดอร์ arcgissystem/statistics จากค่าตั้งค่าของ ArcGIS Server เอง | ใส่ StatisticsPath เพื่อบังคับ path เอง เช่น โฟลเดอร์ที่คัดลอกมาจากเครื่องอื่น | RequestStatsUtcOffsetHours ว่าง = ใช้เขตเวลาของเครื่องในการแบ่งเดือน หรือใส่ 7 เพื่อบังคับ UTC+7",
     "StatisticsPath": "",
-    "RequestStatsUtcOffsetHours": null
+    "RequestStatsUtcOffsetHours": null,
+    "_statsRangeComment": "ความถี่และช่วงวันเวลาของ AGSREQ (ค่าเริ่มต้น ถ้าเมนู/หน้าต่างโปรแกรม/คำสั่งไม่ได้ระบุ) | RequestStatsInterval = 30min, Hour, Day, Week หรือ Month (ว่าง = Month) คือรวมยอดเป็นช่วงละเท่าไร ทั้งคอลัมน์ใน CSV และตาราง | RequestStatsFrom / RequestStatsTo ว่าง = ทั้งหมด รูปแบบ yyyy-MM-dd, yyyy-MM-dd HH:mm หรือ yyyy-MM ใช้ปี พ.ศ. ได้ | From นับรวม, To ถ้าใส่แค่วันที่ = ถึงสิ้นวันนั้น ถ้าใส่เวลา = ถึงก่อนเวลานั้น | สั่งเฉพาะครั้งได้ด้วย .\\Start-PMCheck.ps1 -Only AGSREQ -StatsInterval Hour -StatsFrom 2025-11-01 -StatsTo 2025-11-30",
+    "RequestStatsInterval": "Month",
+    "RequestStatsFrom": "",
+    "RequestStatsTo": ""
   },
 
   "Lookback": {

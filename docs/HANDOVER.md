@@ -10,6 +10,21 @@ CHECKS.md, TECHNICAL.md)
 
 ## เริ่มตรงนี้พรุ่งนี้
 
+### `AGSREQ` เลือกความถี่และช่วงวันเวลาได้ (16 ธ.ค. 2569, branch `feature/agsreq-interval` แตกจาก `release/v1.7.16`, ออกเป็น v1.7.17)
+
+- ความถี่ `30min`/`Hour`/`Day`/`Week`/`Month` (เดิมรายเดือนตายตัว) และช่วงตั้งแต่/ถึง ลำดับที่ใช้: ตัวแปร `PM_STATS_INTERVAL`/`PM_STATS_FROM`/`PM_STATS_TO`
+  (GUI ตั้ง, `Start-PMCheck.ps1 -StatsInterval/-StatsFrom/-StatsTo` ตั้งเฉพาะช่วงที่รันหัวข้อแล้วคืนค่าเดิม) แล้วจึง `ArcGIS.RequestStatsInterval/From/To`
+- เมนูข้อ [5] ถาม 3 คำถาม (`Read-PMStatsOptions` ใน Show-PMMenu.ps1), GUI มี ComboBox + DateTimePicker สองตัว (ติ๊ก = ใช้) จำค่าใน `gui.ini`
+- เก็บยอดรวมทุกบริการเป็นช่อง 30 นาทีไว้ก่อน (`SlotTotals`) แล้วค่อยรวมเป็นกราฟตามความถี่ - กราฟรายเดือนยังเป็นรายวันเหมือนเดิม
+  และเลื่อนเป็นความถี่หยาบขึ้นเองเมื่อเกิน 1500 จุด CSV เกิน 16000 คอลัมน์ (30min ทั้งปี) สลับเป็นแนวยาว
+- ข้อความใหม่ใน i18n.json: `agsreq.summary.ok.<ความถี่>`, `agsreq.chart.caption.<ความถี่>`, `agsreq.col.peak.<ความถี่>` (แทน key เดิมที่ไม่มีต่อท้าย)
+  เพราะค่าใน `{0}` เป็นค่าเดียวใช้ทั้งสองภาษา ใส่ชื่อความถี่เป็นภาษาไทย/อังกฤษผ่าน value ไม่ได้
+- **ทดสอบแล้ว** กับ `requestlogreader\example\statistics`: รายเดือนยอดรวม 125,478 เท่าเดิม, รายชั่วโมง 20-21 พ.ย. 2025 = 862 ตรงกับ awk,
+  Week/30min (CSV แนวยาว 18,525 ช่วง)/ปี พ.ศ./ค่าผิด/ช่วงไม่มีข้อมูล, GUI `--autorun req --interval Day --from --to` ได้ CSV `_Day`,
+  ภาพหน้าจอไทย/อังกฤษ, ไฟล์ `.cmd` ที่ build แล้ว (เรียก payload ตรงตามวิธีด้านล่าง, `-StatsInterval Week` ส่งผ่านถึงเอนจิน)
+  **ยังไม่ได้ทดสอบ** บนเครื่อง ArcGIS Server จริง และเมนูข้อ [5] บน console จริง
+  (ทดสอบ `Read-PMStatsOptions` แยกด้วย input ที่ pipe เข้าไปแล้ว)
+
 ### งานล่าสุด (8 ธ.ค. 2569, ยังไม่ commit / ยังไม่ bump เวอร์ชัน)
 
 รายงานแบบ**เอกสารราชการ** (บันทึกข้อความ + รายงานแนบ) ส่งออกเป็น PDF/Word - รายละเอียดใน DISTRIBUTION.md
