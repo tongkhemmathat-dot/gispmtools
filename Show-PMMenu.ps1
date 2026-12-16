@@ -150,6 +150,51 @@ function Read-PMCustomSeconds {
     }
 }
 
+# Menu [5]: how to sum the request statistics and which time range to read.
+# Returns a hashtable to splat onto Start-PMCheck.ps1 (-StatsInterval,
+# -StatsFrom, -StatsTo); a blank answer leaves that parameter out, so the
+# check falls back to ArcGIS.RequestStatsInterval/From/To in settings.json.
+# Only the SHAPE of a date is checked here - the check itself parses it and
+# reports anything it cannot read (including Buddhist Era years) on its card.
+function Read-PMStatsOptions {
+    $intervals = @('30min', 'Hour', 'Day', 'Week', 'Month')
+    $default   = [string](Get-PMSetting -Path 'ArcGIS.RequestStatsInterval' -Default 'Month')
+    if ([string]::IsNullOrWhiteSpace($default)) { $default = 'Month' }
+    $defKey = [array]::IndexOf(@($intervals | ForEach-Object { $_.ToLowerInvariant() }), $default.Trim().ToLowerInvariant()) + 1
+    if ($defKey -lt 1) { $defKey = 5 }
+
+    $opts = @{}
+    Write-Host ''
+    Write-Host '  Sum the requests per:' -ForegroundColor Cyan
+    Write-PMMenuOption -Key '1' -Text '30 minutes'
+    Write-PMMenuOption -Key '2' -Text 'Hour'
+    Write-PMMenuOption -Key '3' -Text 'Day'
+    Write-PMMenuOption -Key '4' -Text 'Week (Monday to Sunday)'
+    Write-PMMenuOption -Key '5' -Text 'Month'
+    while ($true) {
+        $raw = Read-Host ("  Choice [{0}]" -f $defKey)
+        if ([string]::IsNullOrWhiteSpace($raw)) { $raw = [string]$defKey }
+        $n = 0
+        if ([int]::TryParse($raw.Trim(), [ref]$n) -and $n -ge 1 -and $n -le 5) { $opts['StatsInterval'] = $intervals[$n - 1]; break }
+        Write-Host '  Please enter 1 to 5.' -ForegroundColor Yellow
+    }
+
+    $shape = '^\d{4}-\d{1,2}(-\d{1,2}([ T]\d{1,2}(:\d{2}){0,2})?)?$'
+    Write-Host ''
+    Write-Host '  Time range: yyyy-MM-dd, yyyy-MM-dd HH:mm or yyyy-MM (Buddhist Era years work too).' -ForegroundColor DarkGray
+    Write-Host '  "To" with a date only includes that whole day; with a time it stops just before it.' -ForegroundColor DarkGray
+    foreach ($pair in @(@('StatsFrom', '  From (blank = from the earliest file)'), @('StatsTo', '  To   (blank = up to the latest file)'))) {
+        while ($true) {
+            $raw = Read-Host $pair[1]
+            if ([string]::IsNullOrWhiteSpace($raw)) { break }
+            $raw = $raw.Trim().Replace('/', '-')
+            if ($raw -match $shape) { $opts[$pair[0]] = $raw; break }
+            Write-Host '  Not a date in one of the forms above, for example 2025-11-01 or 2025-11-01 08:00.' -ForegroundColor Yellow
+        }
+    }
+    return $opts
+}
+
 # ---------------------------------------------------------------------
 # ArcGIS Server connection
 #   English/ASCII like the rest of this menu - the Windows Server console
@@ -1037,7 +1082,8 @@ if ($mode -eq 'ArcGISRequests') {
     # Local-only: reads the .dat-u statistics files from this machine's disk.
     # Named with -Only because a plain -Group ArcGIS run deliberately leaves
     # AGSREQ out (see Start-PMCheck.ps1).
-    & (Join-Path $PMRoot 'Start-PMCheck.ps1') -Only 'AGSREQ' -OutputRoot $OutputRoot -ConfigDir $ConfigDir -OpenReport
+    $statsOpts = Read-PMStatsOptions
+    & (Join-Path $PMRoot 'Start-PMCheck.ps1') -Only 'AGSREQ' -OutputRoot $OutputRoot -ConfigDir $ConfigDir -OpenReport @statsOpts
     exit (Invoke-PMAfterRun -Code $LASTEXITCODE)
 }
 
